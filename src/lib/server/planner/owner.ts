@@ -32,5 +32,7 @@ export function ownedRow<R extends { lessonId: string | null; classId: string | 
 	classId,
 	...rest
 }: R): Omit<R, 'lessonId' | 'classId'> & Owner {
-	return { ...rest, ...(classId !== null ? { classId } : { lessonId: lessonId as string }) };
+	if (classId !== null) return { ...rest, classId };
+	if (lessonId === null) throw new Error('A row has neither a Lesson nor a Class');
+	return { ...rest, lessonId };
 }

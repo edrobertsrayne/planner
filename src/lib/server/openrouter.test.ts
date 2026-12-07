@@ -59,9 +59,9 @@ describe('the OpenRouter transport', () => {
 		expect(result).toEqual({ content: '{"title":"x"}' });
 		const [call] = calls;
 		expect(call?.url).toBe(OPENROUTER_URL);
-		const headers = call?.init?.headers as Record<string, string>;
-		expect(headers.Authorization).toBe('Bearer k');
-		expect(headers['X-Title']).toBe('Planner Feedback title');
+		const headers = new Headers(call?.init?.headers);
+		expect(headers.get('Authorization')).toBe('Bearer k');
+		expect(headers.get('X-Title')).toBe('Planner Feedback title');
 
 		const body = JSON.parse(String(call?.init?.body));
 		expect(body.model).toBe('test/model');

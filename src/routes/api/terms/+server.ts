@@ -4,7 +4,7 @@ import { term } from '$lib/server/db/schema';
 import { today } from '$lib/date';
 import { ApiFailure, apiRoute, jsonObject, readJson } from '$lib/server/api-helpers';
 import { replaceTerms } from '$lib/server/planner';
-import { TERM_NAMES } from '$lib/calendar/generate-teaching-weeks';
+import { TERM_NAMES, type TermInput } from '$lib/calendar/generate-teaching-weeks';
 import { asc } from 'drizzle-orm';
 import type { RequestHandler } from './$types';
 
@@ -26,11 +26,17 @@ export const GET: RequestHandler = apiRoute(async () => {
 // The six replaced as one document through the seam — no value rule lives here. Extra fields in
 // a request body are read and ignored; the app never sends them. The door checks only that each
 // element is an object, because the seam reads `opens` and `closes` off every one of them.
+// A Term as the form sends it: the two dates the seam checks, each a string.
+function isTermInput(value: unknown): value is TermInput {
+	const term = jsonObject(value);
+	return term !== null && typeof term.opens === 'string' && typeof term.closes === 'string';
+}
+
 export const PUT: RequestHandler = apiRoute(async (event) => {
 	const data = await readJson(event.request);
 
 	const terms = Array.isArray(data.terms) ? data.terms : [];
-	if (terms.some((term) => !jsonObject(term))) {
+	if (!terms.every(isTermInput)) {
 		throw new ApiFailure(400, 'The "terms" field must be an array of Term objects.');
 	}
 

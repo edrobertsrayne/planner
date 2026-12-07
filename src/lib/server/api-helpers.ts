@@ -31,9 +31,11 @@ export function notFound(message: string): never {
 // nested object it carries (an Import's `course`, `topic` and each Lesson), so one predicate
 // decides what "an object" means everywhere the API narrows an untyped value.
 export function jsonObject(value: unknown): Record<string, unknown> | null {
-	return typeof value === 'object' && value !== null && !Array.isArray(value)
-		? (value as Record<string, unknown>)
-		: null;
+	return isJsonObject(value) ? value : null;
+}
+
+function isJsonObject(value: unknown): value is Record<string, unknown> {
+	return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 // One API route: the handler answers its success, and anything it throws becomes the spec's one

@@ -5,7 +5,9 @@ describe('firstRun', () => {
 	test('runs one task at a time, in submission order', async () => {
 		const log: string[] = [];
 		let release!: () => void;
-		const gate = new Promise<void>((resolve) => (release = resolve));
+		const gate = new Promise<void>((resolve) => {
+			release = resolve;
+		});
 
 		const first = firstRun(async () => {
 			log.push('first:start');

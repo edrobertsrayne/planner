@@ -91,7 +91,8 @@
 					aria-label="Date"
 					class="ui-input min-w-0 flex-1 text-[15px] font-medium lg:sr-only lg:focus:not-sr-only"
 					value={date}
-					onchange={(e) => (picked = e.currentTarget.value)}
+					onchange={(e: Event & { currentTarget: { value: string } }) =>
+						(picked = e.currentTarget.value)}
 				>
 					{#each cards as c (c.date)}
 						<option value={c.date}>{optionLabel(c)}</option>
@@ -132,7 +133,8 @@
 									value={card.note ?? ''}
 									placeholder={date >= today ? 'Plan this date' : 'Log this date'}
 									class="ui-input ui-textarea mt-1.5 min-h-44 rounded-xl py-3 text-[15px] leading-[22px]"
-									onchange={(e) => e.currentTarget.form?.requestSubmit()}></textarea>
+									onchange={(e: Event & { currentTarget: { form: HTMLFormElement | null } }) =>
+										e.currentTarget.form?.requestSubmit()}></textarea>
 							{/key}
 						</label>
 					</form>

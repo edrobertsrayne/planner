@@ -84,11 +84,12 @@ test.describe('the Calendar grid on a phone', () => {
 
 	test('day heads read as a letter and a date (story 100)', async ({ page }) => {
 		await login(page, '/calendar');
-		const shown = await page
-			.locator('main thead th:not(:first-child)')
-			.evaluateAll((els) =>
-				els.map((el) => (el as HTMLElement).innerText.replace(/\s+/g, ' ').trim())
-			);
+		const shown = await page.locator('main thead th:not(:first-child)').evaluateAll((els) =>
+			els.map((el) => {
+				if (!(el instanceof HTMLElement)) throw new Error('A day head is not an HTMLElement');
+				return el.innerText.replace(/\s+/g, ' ').trim();
+			})
+		);
 		expect(shown).toEqual(
 			['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].map(
 				(name, i) => `${name[0]} ${Number(plusDays(monday, i).slice(8))}`

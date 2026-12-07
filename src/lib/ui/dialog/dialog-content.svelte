@@ -30,8 +30,8 @@
 	// releasing over the backdrop does not close the dialog and lose what was typed.
 	let pressedBackdrop = false;
 	// The dialog's own scrollbar also targets the element, so a press must be outside its box.
-	function onpointerdown(e: PointerEvent) {
-		const box = (e.currentTarget as HTMLDialogElement).getBoundingClientRect();
+	function onpointerdown(e: PointerEvent & { currentTarget: HTMLDialogElement }) {
+		const box = e.currentTarget.getBoundingClientRect();
 		pressedBackdrop =
 			e.target === e.currentTarget &&
 			(e.clientX < box.left ||

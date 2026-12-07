@@ -1,5 +1,5 @@
 import { expect, type APIRequestContext, type Browser } from '@playwright/test';
-import { BEARER, openPage, standingKey } from '../helpers.ts';
+import { jsonAs, BEARER, openPage, standingKey } from '../helpers.ts';
 
 // The setup every planning API e2e file shares (issue #174): the key read from Settings and the
 // small request helpers. Each file starts from resetTo('standard') and creates the records it
@@ -24,5 +24,5 @@ export async function createdId(
 ) {
 	const response = await request.post(url, { headers: BEARER(token), data });
 	expect(response.status()).toBe(201);
-	return (await response.json()).id as string;
+	return (await jsonAs<{ id: string }>(response)).id;
 }

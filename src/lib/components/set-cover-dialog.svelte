@@ -1,16 +1,5 @@
-<script lang="ts" module>
-	// The Slot of an Absence a Cover is being set for. The Agenda and the Calendar both open this
-	// dialog, so both build this shape.
-	export interface CoverPick {
-		classId: string;
-		classLabel: string;
-		date: string;
-		slotId: string;
-		period: number;
-	}
-</script>
-
 <script lang="ts">
+	import type { CoverPick } from './dialog-picks';
 	import { enhance } from '$app/forms';
 	import { failureReason } from '$lib/client/enhance';
 	import * as Dialog from '$lib/ui/dialog';

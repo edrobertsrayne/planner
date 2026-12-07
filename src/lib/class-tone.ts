@@ -21,7 +21,7 @@ export function nextTone(inUse: readonly number[]): number {
 	for (const tone of inUse) counts.set(tone, (counts.get(tone) ?? 0) + 1);
 	for (const tone of TONE_SEQUENCE) if (!counts.has(tone)) return tone;
 	return TONE_SEQUENCE.reduce((earliest, tone) =>
-		counts.get(tone)! < counts.get(earliest)! ? tone : earliest
+		(counts.get(tone) ?? 0) < (counts.get(earliest) ?? 0) ? tone : earliest
 	);
 }
 

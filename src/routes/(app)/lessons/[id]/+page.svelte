@@ -62,14 +62,16 @@
 	// would show the old title if the write were still in flight.
 	let saving: Promise<void> | null = null;
 	beforeNavigate(({ cancel, to, type, delta, willUnload }) => {
-		(document.activeElement as HTMLElement | null)?.blur();
+		if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
 		if (!saving || !to || willUnload) return;
 		cancel();
 		void saving.then(() => (type === 'popstate' ? history.go(delta) : goto(to.url)));
 	});
 	const saveLesson: SubmitFunction = () => {
 		let saved: () => void;
-		saving = new Promise((resolve) => (saved = resolve));
+		saving = new Promise((resolve) => {
+			saved = resolve;
+		});
 		return async ({ update }) => {
 			try {
 				// The fields save without unmounting, unlike a create-and-clear form — a reset here
@@ -86,7 +88,7 @@
 	// Typed edits save once typing pauses, and the last unsent edit goes out as the page unloads, so
 	// a long plan written with no blur is never lost to a reload or a closed tab. Both send the same
 	// `?/updateLesson` form action the blur save does, so there is one write path (#422).
-	let lessonForm: HTMLFormElement | null = $state(null);
+	let lessonForm = $state<HTMLFormElement | null>(null);
 	const saver = createLessonSaver({
 		save: async (keepalive) => {
 			if (!lessonForm) return;
@@ -155,7 +157,7 @@
 		if (deleter.pending) return;
 		if (e.ctrlKey || e.metaKey || e.altKey) return;
 		if (e.key !== '[' && e.key !== ']') return;
-		const focused = document.activeElement as HTMLElement | null;
+		const focused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 		if (focused?.matches('input, textarea, select, [contenteditable]')) return;
 		e.preventDefault();
 		void step(e.key === '[' ? previousId : nextId);
@@ -264,7 +266,8 @@
 							class="h-auto w-full border-0 bg-transparent px-0 py-1 text-2xl font-semibold tracking-tight shadow-none focus-visible:ring-0 max-lg:order-1 md:text-2xl"
 							placeholder="Lesson title…"
 							oninput={() => saver.edited()}
-							onblur={(e) => e.currentTarget.form?.requestSubmit()}
+							onblur={(e: Event & { currentTarget: { form: HTMLFormElement | null } }) =>
+								e.currentTarget.form?.requestSubmit()}
 						/>
 						<div class="mt-4 max-lg:order-3 max-lg:mt-0 max-lg:min-w-0">
 							<MarkdownEditor
@@ -275,8 +278,7 @@
 								toolbarClass="sticky top-[68px] z-[5] bg-muted md:top-3 before:absolute before:-inset-x-px before:-top-3 before:h-3 before:bg-background before:content-['']"
 								bodyClass="min-h-[28rem] overflow-visible"
 								onchange={() => saver.edited()}
-								onblur={() =>
-									(document.getElementById('lesson-form') as HTMLFormElement).requestSubmit()}
+								onblur={() => lessonForm?.requestSubmit()}
 							/>
 						</div>
 					</form>
@@ -294,7 +296,7 @@
 								<input type="hidden" name="status" value={lesson.status} />
 								<ToggleGroup.Root
 									value={lesson.status}
-									onValueChange={(v) => {
+									onValueChange={(v: string) => {
 										if (v && v !== lesson.status) submitForm(statusForm, { fields: { status: v } });
 									}}
 									class="justify-start"
@@ -317,7 +319,8 @@
 									max="20"
 									value={lesson.length}
 									class="h-7 w-16"
-									onchange={(e) => e.currentTarget.form?.requestSubmit()}
+									onchange={(e: Event & { currentTarget: { form: HTMLFormElement | null } }) =>
+										e.currentTarget.form?.requestSubmit()}
 								/>
 								<span class="text-muted-foreground">Periods</span>
 							</div>
@@ -340,7 +343,8 @@
 											id="lesson-topic"
 											name="topicId"
 											value={data.lesson.topic?.id ?? ''}
-											onchange={(e) => e.currentTarget.form?.requestSubmit()}
+											onchange={(e: Event & { currentTarget: { form: HTMLFormElement | null } }) =>
+												e.currentTarget.form?.requestSubmit()}
 										>
 											{#if data.lesson.topic}
 												{#each data.topics as t (t.id)}

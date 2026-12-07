@@ -54,8 +54,8 @@ describe('MarkdownEditor formula prompts', () => {
 		prompt.mockReturnValue('');
 		const node = await vi.waitFor(() => {
 			const n = screen.container.querySelector<HTMLElement>('[data-type="inline-math"] .katex');
-			expect(n).not.toBeNull();
-			return n as HTMLElement;
+			if (n === null) throw new Error('No inline formula has rendered yet');
+			return n;
 		});
 		node.click();
 		await vi.waitFor(() =>

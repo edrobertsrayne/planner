@@ -65,12 +65,12 @@
 		<DragGrip
 			label={entry.title}
 			class="w-6 max-md:hidden"
-			onstart={(event) => board.start(event, entry.lessonId)}
+			onstart={(event: PointerEvent) => board.start(event, entry.lessonId)}
 		/>
 		<a
 			href={resolve(`/lessons/${entry.lessonId}?class=${classId}`)}
 			class="flex min-w-0 flex-1 flex-col gap-0.5 py-1.5 pr-1 hover:bg-muted/40 max-md:pl-2"
-			onclick={(event) => board.tap(event, entry)}
+			onclick={(event: MouseEvent) => board.tap(event, entry)}
 		>
 			<span class="flex items-start gap-1">
 				<span class="text-sm leading-tight font-medium" data-title>{entry.title}</span>
@@ -121,7 +121,7 @@
 						<a
 							class="font-medium hover:underline"
 							href={resolve(`/lessons/${entry.lessonId}?class=${classId}`)}
-							onclick={(event) => board.tap(event, entry)}>{entry.title}</a
+							onclick={(event: MouseEvent) => board.tap(event, entry)}>{entry.title}</a
 						>
 						{#if entry.topicName}<span class="text-muted-foreground">{entry.topicName}</span>{/if}
 						{#if entry.firstDate}
@@ -209,7 +209,7 @@
 										href={resolve(`/lessons/${entry.lessonId}?class=${classId}`)}
 										class="flex min-h-10 flex-col justify-center gap-0.5 rounded-[10px] border bg-muted px-2 py-1.5 text-sm hover:bg-step-2"
 										data-fixed-card
-										onclick={(event) => board.tap(event, entry)}
+										onclick={(event: MouseEvent) => board.tap(event, entry)}
 									>
 										<span class="flex items-center gap-1.5">
 											<LockIcon class="size-3 shrink-0" aria-label="Fixed: already taught" />
@@ -237,7 +237,8 @@
 											<DragGrip
 												label={cell.title ?? 'Placement'}
 												class="w-6 max-md:hidden"
-												onstart={(event) => board.startPlacement(event, cell.placementId)}
+												onstart={(event: PointerEvent) =>
+													board.startPlacement(event, cell.placementId)}
 											/>
 										{/if}
 										<span class="my-auto py-1.5 font-medium">{cell.title ?? 'Placement'}</span>

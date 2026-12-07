@@ -1,8 +1,24 @@
-import { expect, type Browser, type Cookie, type Locator, type Page } from '@playwright/test';
+import {
+	expect,
+	type APIResponse,
+	type Browser,
+	type Cookie,
+	type Locator,
+	type Page
+} from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 
 // Helpers the e2e files share. Not a test file: `testMatch` in playwright.config.ts only takes
 // `*.e2e.ts`. Import from here before writing a local copy.
+// Reads a response body as T at the boundary. Playwright types response.json() as any; the
+// spec's assertions check the shape T names. SAFETY: the body is the server's parsed JSON, so
+// a wrong T makes the expectation that reads it fail rather than the type checker.
+export async function jsonAs<T>(response: APIResponse): Promise<T> {
+	const body: unknown = await response.json();
+	// eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- SAFETY: see above.
+	return body as T;
+}
+
 export const EMAIL = 'teacher@example.com';
 export const PASSWORD = 'a-very-long-password';
 

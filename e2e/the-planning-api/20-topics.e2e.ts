@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { apiKey, createdId, keysOf } from './helpers.ts';
-import { BEARER, FIXTURE_COURSE, resetTo } from '../helpers.ts';
+import { jsonAs, BEARER, FIXTURE_COURSE, resetTo } from '../helpers.ts';
 
 // Covers the two Topic endpoints over real HTTP (issue #159): the per-Course, case-insensitive
 // collision rule, the list's sort, the rename collision, and the courseId refusal. The routes
@@ -24,9 +24,9 @@ test.describe.serial('the Topic endpoints', () => {
 		token = await apiKey(browser);
 
 		// The standard state's Course, and two Courses of this file's own.
-		const courses = await (
+		const courses = await jsonAs<{ id: string; name: string }[]>(
 			await page.request.get('/api/courses', { headers: BEARER(token) })
-		).json();
+		);
 		ks3CourseId = courses.find((c: { name: string }) => c.name === FIXTURE_COURSE).id;
 		courseId = await createdId(page.request, token, '/api/courses', { name: 'API Test Course' });
 		emptyCourseId = await createdId(page.request, token, '/api/courses', {
@@ -116,7 +116,7 @@ test.describe.serial('the Topic endpoints', () => {
 
 		const list = await request.get(`/api/courses/${courseId}/topics`, { headers: BEARER(token) });
 		expect(list.status()).toBe(200);
-		const topics = await list.json();
+		const topics = await jsonAs<{ name: string }[]>(list);
 		const names = topics.map((t: { name: string }) => t.name);
 		expect([...names].sort((a, b) => a.localeCompare(b))).toEqual(names);
 		for (const t of topics) {

@@ -20,7 +20,7 @@ import * as schema from '../db/schema';
 describe('Slot uniqueness is window-aware, enforced in the server module', () => {
 	test('a Slot clashing with another Class over overlapping hold dates is rejected', () => {
 		const { db, course } = setUp();
-		const classC = createClass(db, { label: '9C/Sc2', courseId: course.id })!;
+		const classC = createClass(db, { label: '9C/Sc2', courseId: course.id });
 
 		// classA already holds Week A Mon P3 for the whole year (setUp).
 		expect(() => addSlot(db, { classId: classC.id, week: 'A', day: 1, period: 3 })).toThrow(
@@ -41,7 +41,7 @@ describe('Slot uniqueness is window-aware, enforced in the server module', () =>
 
 	test('replacing a Slot mid-year — ending one, starting another the next day — is accepted', () => {
 		const { db, course, classA } = setUp();
-		const classC = createClass(db, { label: '9C/Sc2', courseId: course.id })!;
+		const classC = createClass(db, { label: '9C/Sc2', courseId: course.id });
 
 		const [original] = db
 			.select()
@@ -74,7 +74,7 @@ describe('Slot uniqueness is window-aware, enforced in the server module', () =>
 
 	test('takeSlot gives an empty position to a Class, from the chosen date', () => {
 		const { db, course } = setUp();
-		const classC = createClass(db, { label: '9C/Sc2', courseId: course.id })!;
+		const classC = createClass(db, { label: '9C/Sc2', courseId: course.id });
 
 		// Week A Wed P6 is empty in setUp.
 		takeSlot(db, {
@@ -94,7 +94,7 @@ describe('Slot uniqueness is window-aware, enforced in the server module', () =>
 
 	test('takeSlot refuses a position already held by another Class', () => {
 		const { db, course } = setUp();
-		const classC = createClass(db, { label: '9C/Sc2', courseId: course.id })!;
+		const classC = createClass(db, { label: '9C/Sc2', courseId: course.id });
 
 		// classA already holds Week A Mon P3 for the whole year (setUp) — a Period held by
 		// another Class cannot be taken.
@@ -129,8 +129,8 @@ describe('Slot uniqueness is window-aware, enforced in the server module', () =>
 
 	test('takeSlot still refuses a future clash the grid cannot show at the chosen date', () => {
 		const { db, course } = setUp();
-		const classC = createClass(db, { label: '9C/Sc2', courseId: course.id })!;
-		const classD = createClass(db, { label: '9D/Sc3', courseId: course.id })!;
+		const classC = createClass(db, { label: '9C/Sc2', courseId: course.id });
+		const classD = createClass(db, { label: '9D/Sc3', courseId: course.id });
 
 		// classC holds Week A Wed P6 (empty in setUp) only from next summer — nothing is there
 		// yet on any date before then, so the position reads as empty today.

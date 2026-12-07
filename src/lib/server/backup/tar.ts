@@ -55,7 +55,7 @@ export function tarLength(sizes: number[]): number {
  */
 export async function* tarChunks(
 	entries: { name: string; size: number; fd: number }[]
-): AsyncGenerator<Uint8Array> {
+): AsyncGenerator<Uint8Array, void> {
 	for (const entry of entries) {
 		yield header(entry.name, entry.size);
 		let sent = 0;

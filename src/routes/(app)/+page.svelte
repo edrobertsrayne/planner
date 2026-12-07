@@ -15,10 +15,12 @@
 	import { withParam } from '$lib/query';
 	import { Button, touchTarget } from '$lib/ui';
 	import BlockDayDialog from '$lib/components/block-day-dialog.svelte';
-	import BlockSlotDialog, { type Pick } from '$lib/components/block-slot-dialog.svelte';
+	import BlockSlotDialog from '$lib/components/block-slot-dialog.svelte';
+	import type { Pick } from '$lib/components/dialog-picks';
 	import AbsentMarker from '$lib/components/absent-marker.svelte';
 	import ClassChip from '$lib/components/class-chip.svelte';
-	import SetCoverDialog, { type CoverPick } from '$lib/components/set-cover-dialog.svelte';
+	import SetCoverDialog from '$lib/components/set-cover-dialog.svelte';
+	import type { CoverPick } from '$lib/components/dialog-picks';
 	import FilterChips from '$lib/components/filter-chips.svelte';
 	import PageHeader from '$lib/components/page-header.svelte';
 	import RewindReport from '$lib/components/rewind-report.svelte';
@@ -156,8 +158,8 @@
 			     tabs sit where the heading would. -->
 			<Tabs.Root
 				value={String(data.horizon)}
-				onValueChange={(v) => {
-					if (v) setHorizon(v);
+				onValueChange={(v: string) => {
+					if (v) void setHorizon(v);
 				}}
 			>
 				<Tabs.List variant="segmented">

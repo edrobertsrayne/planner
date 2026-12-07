@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { apiKey, keysOf } from './helpers.ts';
-import { BEARER, isoDate, resetTo } from '../helpers.ts';
+import { jsonAs, BEARER, isoDate, resetTo } from '../helpers.ts';
 
 // Covers the three Blocked Day endpoints over real HTTP (issues #159 and #165): the key check,
 // the Rewind's report beside each write, the weekend and duplicate refusals, and removal
@@ -99,7 +99,7 @@ test.describe.serial('the Blocked Day endpoints', () => {
 
 		const listed = await request.get('/api/blocked-days', { headers: BEARER(token) });
 		expect(listed.status()).toBe(200);
-		const list = (await listed.json()).blockedDays;
+		const list = (await jsonAs<{ blockedDays: { date: string }[] }>(listed)).blockedDays;
 		expect(list.map((d: { date: string }) => d.date)).toEqual([inset, bankHoliday]);
 		for (const day of list) {
 			expect(keysOf(day)).toEqual(['absent', 'date', 'note']);
@@ -117,9 +117,11 @@ test.describe.serial('the Blocked Day endpoints', () => {
 		expect((await removed.json()).report).toEqual({ placementsMoved: [] });
 
 		const remaining = await request.get('/api/blocked-days', { headers: BEARER(token) });
-		expect((await remaining.json()).blockedDays.map((d: { date: string }) => d.date)).toEqual([
-			bankHoliday
-		]);
+		expect(
+			(await jsonAs<{ blockedDays: { date: string }[] }>(remaining)).blockedDays.map(
+				(d: { date: string }) => d.date
+			)
+		).toEqual([bankHoliday]);
 
 		const again = await request.delete(`/api/blocked-days/${inset}`, { headers: BEARER(token) });
 		expect(again.status()).toBe(404);

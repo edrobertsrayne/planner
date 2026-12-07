@@ -18,8 +18,8 @@
 
 	const items = () => [...el.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)')];
 
-	function ontoggle(e: Event) {
-		const isOpen = (e as ToggleEvent).newState === 'open';
+	function ontoggle(e: ToggleEvent) {
+		const isOpen = e.newState === 'open';
 		if (isOpen) {
 			const trigger = document.querySelector<HTMLElement>(`[popovertarget="${ctx.id}"]`);
 			if (trigger) place(el, trigger, { side, align });
@@ -31,7 +31,8 @@
 	function onkeydown(e: KeyboardEvent) {
 		if (e.key === 'Tab') return el.hidePopover();
 		const all = items();
-		const at = all.indexOf(document.activeElement as HTMLElement);
+		const focused = document.activeElement;
+		const at = focused instanceof HTMLElement ? all.indexOf(focused) : -1;
 		const target =
 			e.key === 'ArrowDown'
 				? all[(at + 1) % all.length]

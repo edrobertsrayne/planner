@@ -235,8 +235,9 @@ function apply(
 
 		const liveAttachments = attachmentsDir(databaseUrl);
 		let attachmentsMoved = false;
-		const journalMode = client.prepare<[], { journal_mode: string }>('PRAGMA journal_mode').get()!
-			.journal_mode;
+		const journalRow = client.prepare<[], { journal_mode: string }>('PRAGMA journal_mode').get();
+		if (!journalRow) throw new Error('PRAGMA journal_mode returned no row');
+		const journalMode = journalRow.journal_mode;
 
 		// Foreign keys stay off while every table is emptied and refilled, because one fixed table
 		// order cannot put every foreign key first. The staged copy was checked for orphans, and the

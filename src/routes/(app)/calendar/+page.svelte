@@ -14,12 +14,14 @@
 	import { sessionHref } from '$lib/client/session-href';
 	import AbsentMarker from '$lib/components/absent-marker.svelte';
 	import RewindReport from '$lib/components/rewind-report.svelte';
-	import SetCoverDialog, { type CoverPick } from '$lib/components/set-cover-dialog.svelte';
+	import SetCoverDialog from '$lib/components/set-cover-dialog.svelte';
+	import type { CoverPick } from '$lib/components/dialog-picks';
 	import { Button, touchTarget } from '$lib/ui';
 	import { cn } from '$lib/utils.js';
 	import * as DropdownMenu from '$lib/ui/menu';
 	import PageHeader from '$lib/components/page-header.svelte';
-	import BlockSlotDialog, { type Pick } from '$lib/components/block-slot-dialog.svelte';
+	import BlockSlotDialog from '$lib/components/block-slot-dialog.svelte';
+	import type { Pick } from '$lib/components/dialog-picks';
 	import CalendarSetup from './CalendarSetup.svelte';
 	import {
 		absentSlotLines,

@@ -77,7 +77,8 @@
 								autocomplete="off"
 								aria-label="Room for {label}"
 								class="h-7 w-28 text-xs"
-								onchange={(e) => e.currentTarget.form?.requestSubmit()}
+								onchange={(e: Event & { currentTarget: HTMLInputElement }) =>
+									e.currentTarget.form?.requestSubmit()}
 							/>
 						</form>
 					{/if}

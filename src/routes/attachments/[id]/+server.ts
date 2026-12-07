@@ -35,6 +35,7 @@ export const GET: RequestHandler = ({ params }) => {
 	// `Buffer` types as `Uint8Array<ArrayBufferLike>`; `Response`'s DOM types want the more
 	// specific `Uint8Array<ArrayBuffer>` `BufferSource` — a real Node `Buffer` always satisfies it
 	// at runtime, so this is a type-only widening, not a data copy.
+	// eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- SAFETY: a Buffer is an ArrayBuffer-backed view at runtime; see the comment above.
 	return new Response(bytes as Uint8Array<ArrayBuffer>, {
 		headers: {
 			'Content-Type': row.mimeType,

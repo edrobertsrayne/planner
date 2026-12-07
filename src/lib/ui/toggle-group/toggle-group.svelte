@@ -32,7 +32,8 @@
 	// and select as they go, as a native radio group does.
 	function onkeydown(e: KeyboardEvent & { currentTarget: HTMLElement }) {
 		const radios = [...e.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]')];
-		const at = radios.indexOf(document.activeElement as HTMLElement);
+		const focused = document.activeElement;
+		const at = focused instanceof HTMLElement ? radios.indexOf(focused) : -1;
 		const step =
 			e.key === 'ArrowRight' || e.key === 'ArrowDown'
 				? 1

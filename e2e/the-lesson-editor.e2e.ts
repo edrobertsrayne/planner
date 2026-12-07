@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { expectLessonPage, login, resetTo, runFixture } from './helpers.ts';
 
 // The Lesson editor's Sequence-aware controls (ADR-0026): Delete asks when a Class's Sequence
@@ -53,19 +53,17 @@ test.describe('the Lesson editor and Sequences', () => {
 test.describe('the Lesson editor saving a plan without a blur', () => {
 	test.use({ viewport: { width: 1280, height: 720 } });
 
-	const planOf = (page: import('@playwright/test').Page) =>
-		page.getByRole('textbox', { name: 'Notes & objectives' });
-	const bodyOf = (page: import('@playwright/test').Page) =>
-		page.locator('#lesson-form [name="body"]');
+	const planOf = (page: Page) => page.getByRole('textbox', { name: 'Notes & objectives' });
+	const bodyOf = (page: Page) => page.locator('#lesson-form [name="body"]');
 
-	async function openBlank(page: import('@playwright/test').Page, title: string) {
+	async function openBlank(page: Page, title: string) {
 		const id = runFixture('create-standalone-lesson', title).trim();
 		await login(page, `/lessons/${id}`);
 		await expectLessonPage(page);
 		return id;
 	}
 
-	async function deleteLesson(page: import('@playwright/test').Page) {
+	async function deleteLesson(page: Page) {
 		await page.getByRole('button', { name: 'Delete Lesson' }).click();
 		await expect(page).not.toHaveURL(/\/lessons\//);
 	}

@@ -12,11 +12,15 @@
 	} = $props();
 
 	const ctx = getDialogContext();
-	const triggerProps = $derived({ type: 'button', onclick: () => ctx.setOpen(false), ...rest });
+	const triggerProps = $derived({
+		type: 'button' as const,
+		onclick: () => ctx.setOpen(false),
+		...rest
+	});
 </script>
 
 {#if child}
 	{@render child({ props: triggerProps })}
 {:else}
-	<button {...triggerProps as HTMLButtonAttributes}>{@render children?.()}</button>
+	<button {...triggerProps}>{@render children?.()}</button>
 {/if}

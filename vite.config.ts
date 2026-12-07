@@ -53,6 +53,8 @@ export default defineConfig({
 
 			typescript: {
 				config: (config) => {
+					// SvelteKit's generated tsconfig always has `include`; its callback is typed Record<string, any>.
+					// eslint-disable-next-line @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access -- SAFETY: see the comment above.
 					config.include.push('../drizzle.config.ts', '../scripts/**/*.ts');
 				}
 			}

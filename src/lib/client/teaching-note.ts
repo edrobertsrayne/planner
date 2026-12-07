@@ -94,7 +94,7 @@ export function createTeachingNotes(options: TeachingNotesOptions): TeachingNote
 				attempts.delete(key);
 				storage()?.removeItem(key);
 			},
-			(error) => {
+			(error: unknown) => {
 				if (attempts.get(key) !== attempt) return;
 				attempts.delete(key);
 				// Twice, deliberately: the toast lets the failure outlive the panel that has already

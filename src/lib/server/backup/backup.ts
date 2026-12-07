@@ -20,7 +20,10 @@ export function expectedBackupSize(client: Client): number {
 		// Each tar entry adds a 512-byte header and up to 511 bytes of padding.
 		'SELECT COALESCE(SUM(size) + 1024 * COUNT(*), 0) AS bytes FROM attachment'
 	);
-	return pages.get()!.bytes + files.get()!.bytes;
+	const pageBytes = pages.get();
+	const fileBytes = files.get();
+	if (!pageBytes || !fileBytes) throw new Error('The attachment size query returned no row');
+	return pageBytes.bytes + fileBytes.bytes;
 }
 
 /**
@@ -82,7 +85,7 @@ export function createBackup(
 				// A cancelled download can leave one pull in flight; writing after the response ended
 				// is an error the process does not survive, so the flag decides what happens next.
 				if (closed) return;
-				let step: IteratorResult<Uint8Array>;
+				let step: IteratorResult<Uint8Array, void>;
 				try {
 					step = await chunks.next();
 				} catch (cause) {

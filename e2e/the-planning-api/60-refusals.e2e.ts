@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { apiKey, createdId } from './helpers.ts';
 import {
+	jsonAs,
 	BEARER,
 	FIXTURE_CLASS_LABEL,
 	FIXTURE_COURSE,
@@ -48,9 +49,9 @@ test.describe.serial('the refusals that protect the record', () => {
 		token = await apiKey(browser);
 
 		// Records of this file's own: a Course with a Topic that holds a Lesson, and an empty Course.
-		const courses = await (
+		const courses = await jsonAs<{ id: string; name: string }[]>(
 			await page.request.get('/api/courses', { headers: BEARER(token) })
-		).json();
+		);
 		ks3CourseId = courses.find((c: { name: string }) => c.name === FIXTURE_COURSE).id;
 		courseId = await createdId(page.request, token, '/api/courses', { name: 'API Test Course' });
 		emptyCourseId = await createdId(page.request, token, '/api/courses', {
@@ -235,9 +236,9 @@ test.describe.serial('the refusals that protect the record', () => {
 		});
 
 		const courses = await request.get('/api/courses', { headers: BEARER(token) });
-		expect((await courses.json()).map((c: { name: string }) => c.name)).not.toContain(
-			'API Import Course'
-		);
+		expect(
+			(await jsonAs<{ name: string }[]>(courses)).map((c: { name: string }) => c.name)
+		).not.toContain('API Import Course');
 	});
 
 	test('a body over the size limit is a 413 with an error, not an HTML page', async ({

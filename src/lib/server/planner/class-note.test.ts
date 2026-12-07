@@ -114,7 +114,8 @@ describe("a Class's own Links and Attachments (ADR-0032)", () => {
 			try {
 				insert();
 			} catch (error) {
-				return String((error as Error).cause);
+				if (!(error instanceof Error)) throw error;
+				return String(error.cause);
 			}
 		};
 		expect(refusal(() => db.insert(schema.link).values(base).run())).toMatch(/CHECK/);

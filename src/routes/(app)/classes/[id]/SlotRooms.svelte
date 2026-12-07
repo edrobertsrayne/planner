@@ -59,7 +59,8 @@
 								autocomplete="off"
 								aria-label="Room for Week {s.week} {DAY_NAMES[s.day - 1]} P{s.period}"
 								class="h-7 w-28 text-xs"
-								onchange={(e) => e.currentTarget.form?.requestSubmit()}
+								onchange={(e: Event & { currentTarget: { form: HTMLFormElement | null } }) =>
+									e.currentTarget.form?.requestSubmit()}
 							/>
 						</form>
 					{/if}

@@ -1,19 +1,5 @@
-<script lang="ts" module>
-	// `lessonTitle` is the Agenda's to give: it knows the Lesson in the Slot, so the dialog can say
-	// that it moves on. The Calendar names none and gets no line about one.
-	export interface Pick {
-		classId: string;
-		classLabel: string;
-		slotIds: string[];
-		period: number;
-		// The last Period of a double: the Slots are one per Period and block together.
-		periodTo?: number;
-		date: string;
-		lessonTitle?: string | null;
-	}
-</script>
-
 <script lang="ts">
+	import type { Pick } from './dialog-picks';
 	import { enhance } from '$app/forms';
 	import { failureReason } from '$lib/client/enhance';
 	import * as Dialog from '$lib/ui/dialog';

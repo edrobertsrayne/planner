@@ -13,8 +13,8 @@
 
 	const ctx = getDialogContext();
 	const triggerProps = $derived({
-		type: 'button',
-		'aria-haspopup': 'dialog',
+		type: 'button' as const,
+		'aria-haspopup': 'dialog' as const,
 		'aria-expanded': ctx.open,
 		onclick: () => ctx.setOpen(true),
 		...rest
@@ -24,5 +24,5 @@
 {#if child}
 	{@render child({ props: triggerProps })}
 {:else}
-	<button {...triggerProps as HTMLButtonAttributes}>{@render children?.()}</button>
+	<button {...triggerProps}>{@render children?.()}</button>
 {/if}

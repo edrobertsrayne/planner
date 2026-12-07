@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { jsonAs } from '$lib/client/json';
 	import { resolve } from '$app/paths';
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import { toast } from '$lib/ui/toast';
@@ -77,18 +78,29 @@
 		note = d.lesson ? notes.open({ ...occasion, lessonId: d.lesson.id }, d.note) : '';
 	}
 
+	// A load that answered with a non-OK status. Its status says whether the occasion is missing.
+	class SessionLoadError extends Error {
+		status: number;
+
+		constructor(status: number) {
+			super(`The Session load failed with ${status}`);
+			this.status = status;
+		}
+	}
+
 	$effect(() => {
 		const { classId, date, period } = occasion;
 		fetch(`/session?classId=${encodeURIComponent(classId)}&date=${date}&period=${period}`)
 			.then((r) => {
-				if (!r.ok) throw r.status;
-				return r.json();
+				if (!r.ok) throw new SessionLoadError(r.status);
+				return jsonAs<SessionDetail>(r);
 			})
-			.then((d: SessionDetail) => showDetail(d))
-			.catch((status) => {
+			.then((d) => showDetail(d))
+			.catch((error: unknown) => {
 				// 400/404 mean the occasion names no Session (a period that is not a whole number,
 				// an unknown Class). Anything else is a load that failed — a dropped connection, a
 				// server fault — and a draft note still waits in storage for the next load.
+				const status = error instanceof SessionLoadError ? error.status : null;
 				load = { state: status === 400 || status === 404 ? 'missing' : 'failed' };
 			});
 		return () => notes.flush();
@@ -111,7 +123,7 @@
 			showDetail(answer);
 			onDone?.(answer);
 		} catch (e) {
-			errors[kind] = (e as Error).message;
+			errors[kind] = e instanceof Error ? e.message : String(e);
 		} finally {
 			pending = null;
 		}
@@ -127,8 +139,19 @@
 			headers: { 'content-type': 'application/json' },
 			body: JSON.stringify(body)
 		});
-		if (!r.ok) throw new Error((await r.json().catch(() => null))?.message ?? 'Failed.');
-		return r.json();
+		if (!r.ok) throw new Error(await refusalMessage(r));
+		return jsonAs<SessionDetail & { report?: WriteReport }>(r);
+	}
+
+	// The server's `message` for a refused write, when its body carries one.
+	async function refusalMessage(r: Response): Promise<string> {
+		const body: unknown = await r.json().catch(() => null);
+		return typeof body === 'object' &&
+			body !== null &&
+			'message' in body &&
+			typeof body.message === 'string'
+			? body.message
+			: 'Failed.';
 	}
 
 	function markContinuation() {
@@ -208,7 +231,8 @@
 				checked={detail.ready}
 				class="peer size-3.5 shrink-0 cursor-pointer appearance-none rounded-[4px] border border-outline bg-surface outline-none checked:border-ready-foreground checked:bg-ready-foreground focus-visible:ring-2 focus-visible:ring-ring"
 				aria-label="Ready to teach {detail.lesson.title} to {detail.classLabel}"
-				onchange={(e) => setReady(lessonId, e.currentTarget.checked)}
+				onchange={(e: Event & { currentTarget: { checked: boolean } }) =>
+					setReady(lessonId, e.currentTarget.checked)}
 			/>
 			<CheckIcon
 				aria-hidden="true"
@@ -314,7 +338,7 @@
 							value={note}
 							label="How it went"
 							placeholder="How it went with this Class…"
-							onchange={(markdown) => {
+							onchange={(markdown: string) => {
 								note = markdown;
 								notes.edit({ ...occasion, lessonId }, markdown);
 							}}
@@ -386,9 +410,10 @@
 						placeholder="Title"
 						aria-label="Lesson title"
 						value={placeTitle}
-						oninput={(e) => (placeTitle = e.currentTarget.value)}
-						onkeydown={(e) => {
-							if (e.key === 'Enter') placeLessonNow();
+						oninput={(e: Event & { currentTarget: { value: string } }) =>
+							(placeTitle = e.currentTarget.value)}
+						onkeydown={(e: KeyboardEvent) => {
+							if (e.key === 'Enter') void placeLessonNow();
 						}}
 					/>
 					<Button

@@ -14,8 +14,9 @@
 	import DownloadIcon from '@lucide/svelte/icons/download';
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import RefreshIcon from '@lucide/svelte/icons/refresh-cw';
+	import type { PageProps } from './$types';
 
-	let { data } = $props();
+	let { data }: PageProps = $props();
 
 	let pending = $state(false);
 	let invalidField = $state<string>();
@@ -149,7 +150,8 @@
 							value={data.key.token}
 							aria-label="API key"
 							class="flex-1 bg-muted font-mono text-sm"
-							onfocus={(e) => e.currentTarget.select()}
+							onfocus={(e: FocusEvent & { currentTarget: HTMLInputElement }) =>
+								e.currentTarget.select()}
 						/>
 						<Button
 							type="button"

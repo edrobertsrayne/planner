@@ -9,8 +9,9 @@
 		class: className,
 		type,
 		...rest
-	}: Omit<HTMLInputAttributes, 'type'> & {
+	}: Omit<HTMLInputAttributes, 'type' | 'value'> & {
 		type?: HTMLInputAttributes['type'];
+		value?: string | number;
 		ref?: HTMLInputElement | null;
 		files?: FileList;
 	} = $props();

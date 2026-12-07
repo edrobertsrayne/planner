@@ -31,7 +31,8 @@ async function openClassPage(page: Page) {
 		.getByRole('link', { name: /9B\/Sc1/ })
 		.first()
 		.getAttribute('href');
-	await page.goto(href as string);
+	if (href === null) throw new Error('The 9B/Sc1 link has no href');
+	await page.goto(href);
 	await expect(page.getByRole('heading', { level: 1, name: '9B/Sc1' })).toBeVisible();
 	await page.waitForLoadState('networkidle');
 }

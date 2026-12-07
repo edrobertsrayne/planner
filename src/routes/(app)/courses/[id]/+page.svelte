@@ -104,7 +104,7 @@
 	onpointermove={lessonDrag.move}
 	onpointerup={() => lessonDrag.end(true)}
 	onpointercancel={() => lessonDrag.end(false)}
-	onkeydown={(event) => event.key === 'Escape' && lessonDrag.end(false)}
+	onkeydown={(event: KeyboardEvent) => event.key === 'Escape' && lessonDrag.end(false)}
 />
 
 {#snippet menu(label: string, onDelete: () => void, itemLabel: string)}
@@ -327,8 +327,8 @@
 								<DragGrip
 									label={lesson.title}
 									class="w-7 self-stretch"
-									onstart={(event) => lessonDrag.start(event, lesson.id)}
-									onmove={(direction) => stepLesson(i, direction)}
+									onstart={(event: PointerEvent) => lessonDrag.start(event, lesson.id)}
+									onmove={(direction: 'up' | 'down') => stepLesson(i, direction)}
 								/>
 							{/if}
 							<span class="w-5 shrink-0 text-[13px] text-muted-foreground tabular-nums">

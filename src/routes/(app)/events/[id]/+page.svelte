@@ -104,7 +104,7 @@
 		{/if}
 	</div>
 
-	<Tabs.Root value={tab} onValueChange={(v) => v && setTab(v)} class="mt-3">
+	<Tabs.Root value={tab} onValueChange={(v: string) => v && setTab(v)} class="mt-3">
 		<Tabs.List class="max-md:hidden">
 			<Tabs.Trigger value="notes">Notes</Tabs.Trigger>
 			<Tabs.Trigger value="timetable">
@@ -138,7 +138,8 @@
 					type="date"
 					class="h-7 rounded-md border bg-transparent px-2 text-xs"
 					value={data.on}
-					onchange={(e) => setAsAt(e.currentTarget.value)}
+					onchange={(e: Event & { currentTarget: { value: string } }) =>
+						setAsAt(e.currentTarget.value)}
 					aria-label="Timetable as at — pick any date"
 				/>
 				{#if isPast}

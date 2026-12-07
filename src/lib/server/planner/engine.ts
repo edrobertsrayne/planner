@@ -297,10 +297,12 @@ export function remainingParts(
 export function layOut(
 	parts: RemainingPart[],
 	stream: AvailableSlot[]
-): { sessions: ScheduledSession[]; unplaced: RemainingPart[]; openSlots: AvailableSlot[] } {
-	const sessions = parts
-		.slice(0, stream.length)
-		.map((part, i) => ({ ...part, ...stream[i] }) as ScheduledSession);
+): {
+	sessions: Omit<ScheduledSession, 'classId'>[];
+	unplaced: RemainingPart[];
+	openSlots: AvailableSlot[];
+} {
+	const sessions = parts.slice(0, stream.length).map((part, i) => ({ ...part, ...stream[i] }));
 
 	return {
 		sessions,

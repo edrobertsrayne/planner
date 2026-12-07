@@ -19,8 +19,7 @@ const client = new Database(databaseUrl);
 // references it at all. Without this pragma the cascade does not fire and the delete fails.
 client.exec('PRAGMA foreign_keys = ON');
 
-const existing = client.prepare('SELECT email FROM user LIMIT 1').get() as
-	{ email: string } | undefined;
+const existing = client.prepare<[], { email: string }>('SELECT email FROM user LIMIT 1').get();
 
 if (!existing) {
 	console.log('No user exists — open the app and the setup wizard will run.');

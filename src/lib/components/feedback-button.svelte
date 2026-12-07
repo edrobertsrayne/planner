@@ -76,9 +76,9 @@
 		<Popover.Content side="top" align="end" class="w-80">
 			<form
 				class="flex flex-col gap-2"
-				onsubmit={(e) => {
+				onsubmit={(e: SubmitEvent) => {
 					e.preventDefault();
-					send();
+					void send();
 				}}
 			>
 				<Label for="feedback-text">Feedback</Label>
@@ -88,7 +88,7 @@
 					rows={5}
 					maxlength={FEEDBACK_MAX_CHARS}
 					placeholder="What did you notice?"
-					onkeydown={(e) => {
+					onkeydown={(e: KeyboardEvent & { currentTarget: { form: HTMLFormElement | null } }) => {
 						if ((e.ctrlKey || e.metaKey) && e.key === 'Enter')
 							e.currentTarget.form?.requestSubmit();
 					}}

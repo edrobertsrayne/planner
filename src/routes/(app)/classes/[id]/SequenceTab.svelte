@@ -82,7 +82,7 @@
 	onpointermove={board.move}
 	onpointerup={() => board.end(true)}
 	onpointercancel={() => board.end(false)}
-	onkeydown={(event) => {
+	onkeydown={(event: KeyboardEvent) => {
 		if (event.key !== 'Escape') return;
 		if (board.dragging) board.end(false);
 		else if (board.selectMode && !removing) board.endSelect();
@@ -145,7 +145,7 @@
 				placeholder="Lesson title"
 				aria-label="Title of the new Lesson"
 				class="h-7 max-w-xs text-xs"
-				onkeydown={(event) => event.key === 'Escape' && board.closeAdd()}
+				onkeydown={(event: KeyboardEvent) => event.key === 'Escape' && board.closeAdd()}
 			/>
 			<Button type="submit" size="sm" class="h-7 text-xs">Add</Button>
 			<Button type="button" variant="ghost" size="sm" class="h-7 text-xs" onclick={board.closeAdd}>

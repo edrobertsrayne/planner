@@ -122,7 +122,9 @@ test.describe('the Course and Topic editors', () => {
 		// The answer is held, not the request, so each write reaches the server as on a slow line.
 		await page.route('**/courses/*?/moveLesson', async (route) => {
 			const response = await route.fetch();
-			await new Promise((resolve) => setTimeout(resolve, 500));
+			await new Promise((resolve) => {
+				setTimeout(resolve, 500);
+			});
 			await route.fulfill({ response });
 		});
 		await page.keyboard.press('ArrowDown');

@@ -33,7 +33,7 @@ export function requireRow<T extends SQLiteTable & { id: SQLiteColumn; $inferSel
 ): T['$inferSelect'] {
 	const [row] = db.select().from(table).where(eq(table.id, id)).all();
 	if (!row) throw new Refused('missing', message);
-	return row as T['$inferSelect'];
+	return row;
 }
 
 // Trims a name, title, label or note, and refuses one that is empty after trimming.
@@ -69,10 +69,11 @@ export function lessonLength(length: number): number {
 }
 
 export function lessonStatus(status: string): LessonStatus {
-	if (!LESSON_STATUSES.includes(status as LessonStatus)) {
+	const found = LESSON_STATUSES.find((s) => s === status);
+	if (found === undefined) {
 		throw new Refused('invalid', 'A Lesson must be Draft or Planned.');
 	}
-	return status as LessonStatus;
+	return found;
 }
 
 // A Slot's position is (Week, Day, Period). A form sends it as strings, and the database's own
@@ -123,10 +124,11 @@ export function eventPlace(
 }
 
 export function eventKind(kind: string): EventKind {
-	if (!eventKinds.includes(kind as EventKind)) {
+	const found = eventKinds.find((k) => k === kind);
+	if (found === undefined) {
 		throw new Refused('invalid', 'An Event must be a Meeting, Club, Intervention, Duty or Other.');
 	}
-	return kind as EventKind;
+	return found;
 }
 
 // A blank plan is no plan. A plan with words in it is stored as typed: Markdown gives its
