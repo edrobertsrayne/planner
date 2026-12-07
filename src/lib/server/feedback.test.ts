@@ -83,6 +83,12 @@ describe('validateFeedbackBody', () => {
 		);
 	});
 
+	test('reports an unknown field before a field error', () => {
+		expect(() => validateFeedbackBody({ text: '   ', page: '/', extra: 1 })).toThrow(
+			'Unknown field "extra".'
+		);
+	});
+
 	test('caps the note and the page', () => {
 		expect(() => validateFeedbackBody({ text: 'a'.repeat(10_001), page: '/' })).toThrow(
 			'Must be at most 10000 characters.'
@@ -130,14 +136,16 @@ describe('fileFeedback', () => {
 		expect(filedTitle()).toBe('Feedback: Grid header overlaps');
 	});
 
-	test.each([['{"title":""}'], [JSON.stringify({ title: 'a'.repeat(81) })], ['{"title":"a\\nb"}']])(
-		'falls back on an unusable title %#',
-		async (content) => {
-			stubModel(content);
-			await fileFeedback('t', { text: 'Grid header overlaps', page: '/' });
-			expect(filedTitle()).toBe('Feedback: Grid header overlaps');
-		}
-	);
+	test.each([
+		['{"title":""}'],
+		[JSON.stringify({ title: 'a'.repeat(81) })],
+		['{"title":"a\\nb"}'],
+		['{"title":42}']
+	])('falls back on an unusable title %#', async (content) => {
+		stubModel(content);
+		await fileFeedback('t', { text: 'Grid header overlaps', page: '/' });
+		expect(filedTitle()).toBe('Feedback: Grid header overlaps');
+	});
 
 	test('caps a long fallback title at 80 characters', async () => {
 		stubModel(new StructuredModelError('x', { code: MODEL_RETRYABLE_CODE, retryable: true }));
@@ -157,6 +165,16 @@ describe('fileFeedback', () => {
 			name: 'FeedbackError',
 			code: 'GITHUB_REJECTED',
 			retryable: false
+		} satisfies Partial<FeedbackError>);
+	});
+
+	test('maps a created issue with an unreadable body to a non-retryable failure', async () => {
+		stubGithub(() => Response.json({ number: '42', html_url: ISSUE_URL }, { status: 201 }));
+		await expect(fileFeedback('t', { text: 'x', page: '/' })).rejects.toMatchObject({
+			name: 'FeedbackError',
+			code: 'GITHUB_REJECTED',
+			retryable: false,
+			message: 'GitHub returned an unreadable response.'
 		} satisfies Partial<FeedbackError>);
 	});
 

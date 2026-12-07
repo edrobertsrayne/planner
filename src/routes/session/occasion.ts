@@ -2,6 +2,7 @@
 // so both Session endpoints take that triple rather than an id, and both narrow it here. Anything
 // that is not a complete occasion is a 400: there is no partial occasion to fall back to.
 import { error } from '@sveltejs/kit';
+import { z } from 'zod';
 import { jsonObject } from '$lib/server/api-helpers';
 import { Refused, refusalStatus } from '$lib/server/planner';
 import type { Occasion } from '$lib/server/planner';
@@ -14,14 +15,18 @@ export async function bodyOf(request: Request): Promise<Record<string, unknown>>
 	return body;
 }
 
+const OccasionInput = z.object({
+	classId: z.string().min(1),
+	date: z.string().min(1),
+	period: z.coerce.number().refine((value) => Number.isInteger(value))
+});
+
 export function occasionOf(input: Record<string, unknown>): Occasion {
-	const classId = typeof input.classId === 'string' ? input.classId : '';
-	const date = typeof input.date === 'string' ? input.date : '';
-	const period = Number(input.period);
-	if (!classId || !date || !Number.isInteger(period)) {
+	const parsed = OccasionInput.safeParse(input);
+	if (!parsed.success) {
 		error(400, 'classId, date and period are required.');
 	}
-	return { classId, date, period };
+	return parsed.data;
 }
 
 export function occasionFromQuery(params: URLSearchParams): Occasion {

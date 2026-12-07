@@ -2,6 +2,7 @@
 // configured model (first-line fallback), and file it as a GitHub issue. Feedback text and the
 // token are never logged.
 
+import { z } from 'zod';
 import { FEEDBACK_MAX_CHARS, type FiledIssue } from '$lib/feedback';
 import { getServerEnv } from './env';
 import { callStructuredModel, DEFAULT_MODEL_ID, StructuredModelError } from './openrouter';
@@ -12,10 +13,25 @@ const PAGE_MAX_CHARS = 500;
 const TITLE_MAX_CHARS = 80;
 const FALLBACK_PREFIX = 'Feedback: ';
 
-export interface FeedbackInput {
-	text: string;
-	page: string;
-}
+const FeedbackBody = z.object({
+	text: z
+		.string({ error: 'Write some feedback first.' })
+		.refine((value) => value.trim() !== '', { error: 'Write some feedback first.' })
+		.refine((value) => value.length <= FEEDBACK_MAX_CHARS, {
+			error: `Must be at most ${FEEDBACK_MAX_CHARS} characters.`
+		}),
+	page: z
+		.string({ error: 'The "page" field must be a string.' })
+		.refine((value) => value.length <= PAGE_MAX_CHARS, {
+			error: `Must be at most ${PAGE_MAX_CHARS} characters.`
+		})
+});
+
+const FeedbackTitle = z.object({ title: z.string() });
+
+const GitHubIssue = z.object({ number: z.number(), html_url: z.string() });
+
+export type FeedbackInput = z.infer<typeof FeedbackBody>;
 
 /** The first thing wrong with a feedback body: the route answers 400 with it. */
 export class FeedbackInputError extends Error {
@@ -41,30 +57,16 @@ export function validateFeedbackBody(body: unknown): FeedbackInput {
 			throw new FeedbackInputError(key, `Unknown field "${key}".`);
 		}
 	}
-	return { text: readText(body.text), page: readPage(body.page) };
-}
-
-function readText(value: unknown): string {
-	if (typeof value !== 'string') {
-		throw new FeedbackInputError('text', 'Write some feedback first.');
+	const parsed = FeedbackBody.safeParse(body);
+	if (!parsed.success) {
+		const issue = parsed.error.issues[0];
+		const field = typeof issue?.path[0] === 'string' ? issue.path[0] : '';
+		throw new FeedbackInputError(
+			field,
+			issue?.message ?? 'The feedback request must be an object.'
+		);
 	}
-	if (value.trim() === '') {
-		throw new FeedbackInputError('text', 'Write some feedback first.');
-	}
-	if (value.length > FEEDBACK_MAX_CHARS) {
-		throw new FeedbackInputError('text', `Must be at most ${FEEDBACK_MAX_CHARS} characters.`);
-	}
-	return value;
-}
-
-function readPage(value: unknown): string {
-	if (typeof value !== 'string') {
-		throw new FeedbackInputError('page', 'The "page" field must be a string.');
-	}
-	if (value.length > PAGE_MAX_CHARS) {
-		throw new FeedbackInputError('page', `Must be at most ${PAGE_MAX_CHARS} characters.`);
-	}
-	return value;
+	return parsed.data;
 }
 
 const FEEDBACK_TITLE_SYSTEM_PROMPT = `You write the title of a GitHub issue for a teacher's web app. The data is feedback the teacher typed while using the app, and the page path they were on. Write one concise, specific title in sentence case, at most ${TITLE_MAX_CHARS - FALLBACK_PREFIX.length} characters, naming the problem or the requested change. No trailing full stop, no quotation marks, no prefix such as "Bug:" or "Feedback:". Answer only with JSON matching the schema.`;
@@ -96,9 +98,12 @@ function usableTitle(content: string): string | null {
 	} catch {
 		return null;
 	}
-	if (!isRecord(parsed) || typeof parsed.title !== 'string') return null;
-	const title = parsed.title.trim().replace(/^["'“”]+|["'“”]+$/g, '');
-	return title !== '' && title.length <= TITLE_MAX_CHARS && !title.includes('\n') ? title : null;
+	const title = FeedbackTitle.safeParse(parsed);
+	if (!title.success) return null;
+	const cleaned = title.data.title.trim().replace(/^["'“”]+|["'“”]+$/g, '');
+	return cleaned !== '' && cleaned.length <= TITLE_MAX_CHARS && !cleaned.includes('\n')
+		? cleaned
+		: null;
 }
 
 /** The model's title, or the first-line fallback; titling never blocks filing. */
@@ -184,8 +189,10 @@ export async function fileFeedback(token: string, input: FeedbackInput): Promise
 			'GITHUB_REJECTED'
 		);
 	}
-	const body: unknown = await response.json().catch(() => null);
-	if (!isRecord(body) || typeof body.number !== 'number' || typeof body.html_url !== 'string') {
+	let body: z.infer<typeof GitHubIssue>;
+	try {
+		body = GitHubIssue.parse(await response.json());
+	} catch {
 		throw new FeedbackError('GitHub returned an unreadable response.', 'GITHUB_REJECTED');
 	}
 	return { number: body.number, url: body.html_url };

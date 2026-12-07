@@ -79,6 +79,16 @@ test.describe.serial('the Term endpoints', () => {
 			error: 'A year needs exactly six Terms, and 7 were given.'
 		});
 
+		// A missing `terms` and a `terms` that is not an array reach the seam as an empty year, so
+		// the count refusal answers, not the door's array-of-Term-objects one.
+		for (const data of [{}, { terms: 'six' }]) {
+			const none = await request.put('/api/terms', { headers: BEARER(token), data });
+			expect(none.status()).toBe(400);
+			expect(await none.json()).toEqual({
+				error: 'A year needs exactly six Terms, and 0 were given.'
+			});
+		}
+
 		const unreal = await request.put('/api/terms', {
 			headers: BEARER(token),
 			data: {
