@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import type { Editor } from '@tiptap/core';
+	import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
 	import { cn } from '$lib/utils.js';
 	import { Button } from '$lib/ui';
 	import BoldIcon from '@lucide/svelte/icons/bold';
@@ -52,7 +53,7 @@
 		let instance: Editor | null = null;
 		// Imported here rather than at the top: ProseMirror is a browser editor, so this keeps it
 		// out of the server render and out of the first load of every page that hosts one.
-		(async () => {
+		void (async () => {
 			const [
 				{ Editor: TiptapEditor },
 				{ default: StarterKit },
@@ -81,11 +82,13 @@
 					Placeholder.configure({ placeholder }),
 					InlineMath.configure({
 						katexOptions: { throwOnError: false, trust: false },
-						onClick: (node, pos) => editFormula('inline', node.attrs.latex, pos)
+						onClick: (node: ProseMirrorNode, pos: number) =>
+							editFormula('inline', String(node.attrs.latex), pos)
 					}),
 					BlockMath.configure({
 						katexOptions: { throwOnError: false, trust: false, displayMode: true },
-						onClick: (node, pos) => editFormula('block', node.attrs.latex, pos)
+						onClick: (node: ProseMirrorNode, pos: number) =>
+							editFormula('block', String(node.attrs.latex), pos)
 					})
 				],
 				content: value,
@@ -111,6 +114,7 @@
 			});
 			// @tiptap/markdown escapes \ ` * _ [ ] ~ in text but not $, so a typed "$5 and $10" would reload
 			// as a formula. Code marks and code blocks bypass this method, so `$` stays raw there.
+			// eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- SAFETY: @tiptap/markdown attaches its manager to the editor with no public type.
 			const manager = instance.markdown as unknown as {
 				escapeMarkdownSyntax(text: string): string;
 			};
@@ -132,7 +136,8 @@
 
 	function editLink() {
 		if (!editor) return;
-		const current = (editor.getAttributes('link').href as string | undefined) ?? 'https://';
+		const href: unknown = editor.getAttributes('link').href;
+		const current = typeof href === 'string' ? href : 'https://';
 		const url = window.prompt('Link URL', current);
 		if (url === null) return;
 		if (url === '') {

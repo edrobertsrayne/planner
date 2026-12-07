@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { apiKey, keysOf } from './helpers.ts';
-import { BEARER, resetTo } from '../helpers.ts';
+import { jsonAs, BEARER, resetTo } from '../helpers.ts';
 
 // Covers the two Course endpoints over real HTTP (issue #159): the key gate every route shares,
 // probed here against the Course routes, then the status codes, the uniqueness and validation
@@ -100,7 +100,7 @@ test.describe.serial('the Course endpoints', () => {
 
 		const list = await request.get('/api/courses', { headers: BEARER(token) });
 		expect(list.status()).toBe(200);
-		const courses = await list.json();
+		const courses = await jsonAs<{ id: string; name: string }[]>(list);
 		const names = courses.map((c: { name: string }) => c.name);
 		expect([...names].sort()).toEqual(names);
 		expect(courses.find((c: { id: string }) => c.id === courseId)).toEqual({

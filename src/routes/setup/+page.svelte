@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { jsonAs } from '$lib/client/json';
 	import * as Alert from '$lib/ui/alert';
 	import { Button, Input } from '$lib/ui';
 	import * as Card from '$lib/ui/card';
@@ -17,10 +18,10 @@
 
 	// The file itself is the request body, so the browser streams it from disk and the server
 	// streams it to disk: a Backup with a great many Attachments is never held in memory.
-	async function restore(event: SubmitEvent) {
+	async function restore(event: SubmitEvent & { currentTarget: HTMLFormElement }) {
 		event.preventDefault();
 		if (restoring) return;
-		const file = new FormData(event.currentTarget as HTMLFormElement).get('backup');
+		const file = new FormData(event.currentTarget).get('backup');
 		if (!(file instanceof File) || file.size === 0) {
 			restoreError = 'Choose a Backup file.';
 			return;
@@ -55,7 +56,7 @@
 			return 'A proxy in front of the planner refused a file this large. Reach the planner directly, or raise the proxy limit.';
 		}
 		try {
-			return (await response.json()).error ?? 'The Restore failed.';
+			return (await jsonAs<{ error?: string }>(response)).error ?? 'The Restore failed.';
 		} catch {
 			return 'The Restore failed.';
 		}

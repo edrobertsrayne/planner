@@ -23,8 +23,8 @@
 		else if (!ctx.open && el.matches(':popover-open')) el.hidePopover();
 	});
 
-	function ontoggle(e: Event) {
-		const isOpen = (e as ToggleEvent).newState === 'open';
+	function ontoggle(e: ToggleEvent) {
+		const isOpen = e.newState === 'open';
 		if (isOpen) {
 			const trigger = document.querySelector<HTMLElement>(`[popovertarget="${ctx.id}"]`);
 			if (trigger) place(el, trigger, { side, align });

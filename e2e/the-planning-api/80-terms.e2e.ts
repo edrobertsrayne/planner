@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { apiKey, keysOf } from './helpers.ts';
-import { BEARER, isoDate, resetTo, runFixture } from '../helpers.ts';
+import { jsonAs, BEARER, isoDate, resetTo, runFixture } from '../helpers.ts';
 
 // Covers the two Term endpoints over real HTTP (issue #164): reading the year back and replacing
 // it as one document, with every refusal the seam owns — the wrong count, an unreal date, a Term
@@ -40,7 +40,7 @@ test.describe.serial('the Term endpoints', () => {
 			data: { terms: shuffled, note: 'an extra field the app never sends' }
 		});
 		expect(put.status()).toBe(200);
-		const report = await put.json();
+		const report = await jsonAs<{ report: unknown; terms: { name: string }[] }>(put);
 		expect(report.report).toEqual({ placementsMoved: [] });
 		expect(report.terms.map((t: { name: string }) => t.name)).toEqual([
 			'Autumn 1',

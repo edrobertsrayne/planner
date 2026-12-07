@@ -32,10 +32,8 @@ export const load: PageServerLoad = ({ params, url }) => {
 	const now = today();
 	const date = url.searchParams.get('date') || null;
 	const from = [addDays(now, -LOOK_BACK_DAYS), date].filter((d): d is string => !!d).sort()[0];
-	const to = [addDays(now, LOOK_AHEAD_DAYS), date]
-		.filter((d): d is string => !!d)
-		.sort()
-		.at(-1)!;
+	const ahead = addDays(now, LOOK_AHEAD_DAYS);
+	const to = date && date > ahead ? date : ahead;
 
 	// "Timetable as at" works as on the Class page: today unless the link names a date.
 	const effectiveFrom = url.searchParams.get('from') || null;

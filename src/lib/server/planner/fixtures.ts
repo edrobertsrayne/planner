@@ -16,8 +16,8 @@ export function refused(call: () => unknown, kind: RefusalKind, message: string)
 		call();
 	} catch (error) {
 		expect(error).toBeInstanceOf(Refused);
-		expect((error as Refused).kind).toBe(kind);
-		expect((error as Error).message).toBe(message);
+		expect(error).toHaveProperty('kind', kind);
+		expect(error).toHaveProperty('message', message);
 		return;
 	}
 	throw new Error('expected the call to refuse');
@@ -58,7 +58,7 @@ export function setUp() {
 
 	const [course] = db.insert(schema.course).values({ name: 'Year 9 Science' }).returning().all();
 
-	const classA = createClass(db, { label: '9B/Sc1', courseId: course.id })!;
+	const classA = createClass(db, { label: '9B/Sc1', courseId: course.id });
 	addSlot(db, { classId: classA.id, week: 'A', day: 1, period: 3 }); // Mon
 	addSlot(db, { classId: classA.id, week: 'A', day: 3, period: 1 }); // Wed
 	addSlot(db, { classId: classA.id, week: 'A', day: 4, period: 5 }); // Thu, the double,
@@ -66,7 +66,7 @@ export function setUp() {
 	addSlot(db, { classId: classA.id, week: 'B', day: 2, period: 2 }); // Tue
 	addSlot(db, { classId: classA.id, week: 'B', day: 5, period: 4 }); // Fri
 
-	const classB = createClass(db, { label: '10C/Ph2', courseId: course.id })!;
+	const classB = createClass(db, { label: '10C/Ph2', courseId: course.id });
 	addSlot(db, { classId: classB.id, week: 'A', day: 1, period: 1 }); // Mon
 	addSlot(db, { classId: classB.id, week: 'B', day: 3, period: 4 }); // Wed
 
@@ -146,8 +146,11 @@ export function failingRederive(
 	const failing = statement === 'any' ? ['insert', 'update', 'delete'] : [statement];
 
 	return new Proxy(db, {
-		get(target, property, receiver) {
-			if (!failing.includes(property as string)) return Reflect.get(target, property, receiver);
+		get(target, property, receiver): unknown {
+			if (typeof property !== 'string' || !failing.includes(property)) {
+				return Reflect.get(target, property, receiver);
+			}
+			// eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- SAFETY: Drizzle's own write method, which the call below passes one table to.
 			const write = Reflect.get(target, property, receiver) as (table: unknown) => unknown;
 			return (table: unknown) => (table === schema.session ? refused : write.call(target, table));
 		}
@@ -168,7 +171,7 @@ export function failingCommit(db: Db): Db {
 	};
 
 	return new Proxy(db, {
-		get: (target, property, receiver) =>
+		get: (target, property, receiver): unknown =>
 			property === '$client' ? failing : Reflect.get(target, property, receiver)
 	});
 }

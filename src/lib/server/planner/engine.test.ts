@@ -131,7 +131,9 @@ describe('timetabledSlots', () => {
 			removedBy: []
 		});
 		expect(slots.map((slot) => `${slot.date}|${slot.period}`)).toEqual(
-			[1, 2, 3, 4, 5].flatMap((day) => [1, 2, 3].map((period) => `${DAYS[day as 1]}|${period}`))
+			([1, 2, 3, 4, 5] as const).flatMap((day) =>
+				[1, 2, 3].map((period) => `${DAYS[day]}|${period}`)
+			)
 		);
 	});
 

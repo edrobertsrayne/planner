@@ -275,7 +275,9 @@ describe('confirmed saves clear the draft', () => {
 		const h = harness(
 			() =>
 				new Promise<void>((resolve, reject) => {
-					deferreds.push((outcome) => outcome.then(resolve, reject));
+					deferreds.push((outcome) => {
+						void outcome.then(resolve, reject);
+					});
 				})
 		);
 
@@ -316,7 +318,9 @@ describe('writes settling out of order', () => {
 			h: harness(
 				() =>
 					new Promise<void>((resolve, reject) => {
-						resolvers.push((outcome) => outcome.then(resolve, reject));
+						resolvers.push((outcome) => {
+							void outcome.then(resolve, reject);
+						});
 					})
 			),
 			settle: (n: number, outcome: Promise<void>) => resolvers[n](outcome)

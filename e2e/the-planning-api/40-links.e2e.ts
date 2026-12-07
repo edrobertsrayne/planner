@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { apiKey, createdId, keysOf } from './helpers.ts';
-import { BEARER, resetTo } from '../helpers.ts';
+import { jsonAs, BEARER, resetTo } from '../helpers.ts';
 
 // Covers the two Link endpoints over real HTTP (issue #159): creation at the end of the order,
 // the URL and scheme refusals, PATCH, and removal. Uses a Lesson of its own.
@@ -95,7 +95,7 @@ test.describe.serial('the Link endpoints', () => {
 
 		const list = await request.get(`/api/lessons/${lessonAId}/links`, { headers: BEARER(token) });
 		expect(list.status()).toBe(200);
-		const links = await list.json();
+		const links = await jsonAs<{ id: string }[]>(list);
 		expect(links.map((l: { id: string }) => l.id)).toEqual([linkOne.id, linkTwo.id]);
 		for (const l of links) {
 			expect(keysOf(l)).toEqual(['id', 'label', 'lessonId', 'position', 'url']);
@@ -107,10 +107,9 @@ test.describe.serial('the Link endpoints', () => {
 		expect(missingList.status()).toBe(404);
 
 		const detail = await request.get(`/api/lessons/${lessonAId}`, { headers: BEARER(token) });
-		expect((await detail.json()).links.map((l: { id: string }) => l.id)).toEqual([
-			linkOne.id,
-			linkTwo.id
-		]);
+		expect(
+			(await jsonAs<{ links: { id: string }[] }>(detail)).links.map((l: { id: string }) => l.id)
+		).toEqual([linkOne.id, linkTwo.id]);
 
 		const patch = await request.patch(`/api/links/${linkOne.id}`, {
 			headers: BEARER(token),

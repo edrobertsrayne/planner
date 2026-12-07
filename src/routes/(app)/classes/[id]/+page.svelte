@@ -39,9 +39,7 @@
 	// reload and Back return to it. Switching replaces the entry, like every filter (withParam).
 	const TABS = ['overview', 'schedule', 'timetable'] as const;
 	type Tab = (typeof TABS)[number];
-	const tab = $derived(
-		TABS.find((t) => t === page.url.searchParams.get('tab')) ?? ('overview' as Tab)
-	);
+	const tab = $derived(TABS.find((t) => t === page.url.searchParams.get('tab')) ?? 'overview');
 	const setTab = (next: Tab) =>
 		replaceQuery(withParam(page.url, 'tab', next === 'overview' ? null : next));
 	// A phone has no Timetable tab, so one chosen on a wider window shows the Overview there.
@@ -139,7 +137,14 @@
 
 	<!-- Overview (the Class note, Links and Attachments), Schedule (the Sequence) and Timetable
 	     under the Class's label (ADR-0032). A phone has no Timetable tab. -->
-	<Tabs.Root value={shown} onValueChange={(v) => v && setTab(v as Tab)} class="mt-3">
+	<Tabs.Root
+		value={shown}
+		onValueChange={(v: string) => {
+			const next = TABS.find((t) => t === v);
+			if (next) void setTab(next);
+		}}
+		class="mt-3"
+	>
 		<Tabs.List>
 			<Tabs.Trigger value="overview">Overview</Tabs.Trigger>
 			<Tabs.Trigger value="schedule">Schedule</Tabs.Trigger>
@@ -205,7 +210,8 @@
 					type="date"
 					class="h-7 rounded-md border bg-transparent px-2 text-xs"
 					value={data.on}
-					onchange={(e) => setAsAt(e.currentTarget.value)}
+					onchange={(e: Event & { currentTarget: { value: string } }) =>
+						setAsAt(e.currentTarget.value)}
 					aria-label="Timetable as at — pick any date"
 				/>
 				{#if isPast}
@@ -236,7 +242,7 @@
 						<ToggleGroup.Root
 							aria-labelledby="class-schedule"
 							value={schedule.id}
-							onValueChange={(v) => submitForm(scheduleForm, { fields: { scheduleId: v } })}
+							onValueChange={(v: string) => submitForm(scheduleForm, { fields: { scheduleId: v } })}
 						>
 							{#each data.schedules as s (s.id)}
 								<ToggleGroup.Item value={s.id}>{s.name}</ToggleGroup.Item>

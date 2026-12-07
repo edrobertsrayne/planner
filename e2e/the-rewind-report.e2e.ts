@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import {
+	jsonAs,
 	BEARER,
 	FIXTURE_CLASS_LABEL,
 	FIXTURE_COURSE,
@@ -26,7 +27,7 @@ test.describe.serial('a Teaching note and the Sequence after a Lesson write', ()
 	async function post(url: string, data: object) {
 		const response = await page.request.post(url, { headers: BEARER(token), data });
 		expect(response.status()).toBe(201);
-		return response.json();
+		return jsonAs<{ id: string }>(response);
 	}
 
 	// The Class page of the fixture Class.
@@ -73,9 +74,9 @@ test.describe.serial('a Teaching note and the Sequence after a Lesson write', ()
 		page = await openPage(browser);
 		token = await standingKey(page);
 
-		const courses = await (
+		const courses = await jsonAs<{ id: string; name: string }[]>(
 			await page.request.get('/api/courses', { headers: BEARER(token) })
-		).json();
+		);
 		courseId = courses.find((c: { name: string }) => c.name === FIXTURE_COURSE).id;
 		for (const [name, titles] of [
 			['Rewind A', ['A one']],
@@ -111,9 +112,9 @@ test.describe.serial('a Teaching note and the Sequence after a Lesson write', ()
 		for (const title of ['A one', 'B one', 'B two']) await removeFromSequence(title);
 
 		for (const id of topicIds) {
-			const lessons = await (
+			const lessons = await jsonAs<{ id: string }[]>(
 				await page.request.get(`/api/topics/${id}/lessons`, { headers: BEARER(token) })
-			).json();
+			);
 			for (const lesson of lessons) {
 				await page.request.delete(`/api/lessons/${lesson.id}`, { headers: BEARER(token) });
 			}

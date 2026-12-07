@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { apiKey } from './helpers.ts';
-import { BEARER, resetTo } from '../helpers.ts';
+import { jsonAs, BEARER, resetTo } from '../helpers.ts';
 
 // Covers the one Import endpoint over real HTTP (issue #159): the whole-or-nothing transaction,
 // Course reuse by name, the ambiguity and collision refusals, the rejected Import that leaves
@@ -40,7 +40,17 @@ test.describe.serial('the Topic import', () => {
 			}
 		});
 		expect(created.status()).toBe(201);
-		const report = await created.json();
+		const report = await jsonAs<{
+			course: { id: string; name: string };
+			courseCreated: boolean;
+			topic: { id: string; name: string; courseId: string };
+			lessons: {
+				id: string;
+				title: string;
+				position: number;
+				links: { id: string; url: string; label: string; position: number }[];
+			}[];
+		}>(created);
 		expect(report.course).toEqual({ id: report.course.id, name: 'API Import Course' });
 		expect(report.courseCreated).toBe(true);
 		expect(report.topic).toEqual({
@@ -169,7 +179,7 @@ test.describe.serial('the Topic import', () => {
 		expect(await rejected.json()).toEqual({ error: 'A Lesson needs a title.' });
 
 		const list = await request.get('/api/courses', { headers: BEARER(token) });
-		const names = (await list.json()).map((c: { name: string }) => c.name);
+		const names = (await jsonAs<{ name: string }[]>(list)).map((c: { name: string }) => c.name);
 		expect(names).not.toContain('API Never Course');
 	});
 });

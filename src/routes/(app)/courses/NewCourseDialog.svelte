@@ -18,7 +18,7 @@
 
 <Dialog.Root onOpenChange={() => (error = null)}>
 	<Dialog.Trigger>
-		{#snippet child({ props })}
+		{#snippet child({ props }: { props: Record<string, unknown> })}
 			{@render trigger(props)}
 		{/snippet}
 	</Dialog.Trigger>
@@ -66,7 +66,7 @@
 
 			<Dialog.Footer class="mt-6">
 				<Dialog.Close>
-					{#snippet child({ props })}
+					{#snippet child({ props }: { props: Record<string, unknown> })}
 						<Button {...props} variant="ghost">Cancel</Button>
 					{/snippet}
 				</Dialog.Close>

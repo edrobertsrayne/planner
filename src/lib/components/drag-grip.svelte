@@ -22,7 +22,8 @@
 
 	function onkeydown(event: KeyboardEvent) {
 		const direction = { ArrowUp: 'up', ArrowDown: 'down' } as const;
-		const move = direction[event.key as keyof typeof direction];
+		const move =
+			event.key === 'ArrowUp' || event.key === 'ArrowDown' ? direction[event.key] : undefined;
 		if (!onmove || !move) return;
 		event.preventDefault();
 		onmove(move);

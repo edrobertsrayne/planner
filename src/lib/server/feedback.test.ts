@@ -11,8 +11,8 @@ import {
 	StructuredModelError,
 	type StructuredModelInput
 } from './openrouter';
+import type { FeedbackError } from './feedback';
 import {
-	FeedbackError,
 	fileFeedback,
 	resetFeedbackFetch,
 	setFeedbackFetch,
@@ -45,7 +45,7 @@ function created(): Response {
 
 function filedTitle(): string {
 	const body = githubCalls[0]?.init?.body;
-	return JSON.parse(String(body)).title;
+	return String(JSON.parse(String(body)).title);
 }
 
 beforeEach(() => {
@@ -110,7 +110,7 @@ describe('fileFeedback', () => {
 
 		const call = githubCalls[0];
 		expect(call?.url).toBe('https://api.github.com/repos/edrobertsrayne/planner/issues');
-		expect((call?.init?.headers as Record<string, string>).Authorization).toBe('Bearer t');
+		expect(new Headers(call?.init?.headers).get('Authorization')).toBe('Bearer t');
 		const body = JSON.parse(String(call?.init?.body));
 		expect(body.title).toBe('Grid header overlaps the first row');
 		expect(body.labels).toEqual(['needs-triage']);

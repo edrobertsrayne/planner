@@ -49,7 +49,8 @@
 			checked={ready}
 			class="peer size-4 shrink-0 cursor-pointer appearance-none rounded-[5px] border border-outline bg-surface transition-shadow outline-none checked:border-ready-foreground checked:bg-ready-foreground focus-visible:ring-2 focus-visible:ring-ring"
 			aria-label={label}
-			onchange={(e) => e.currentTarget.form?.requestSubmit()}
+			onchange={(e: Event & { currentTarget: { form: HTMLFormElement | null } }) =>
+				e.currentTarget.form?.requestSubmit()}
 		/>
 		<CheckIcon
 			aria-hidden="true"

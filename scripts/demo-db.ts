@@ -144,7 +144,8 @@ function seed(path: string | undefined) {
 	}
 
 	// One Teaching note on the last taught Session, for the Session page and the Class page "Last taught".
-	const classId = created.get('9B/Sc1')!;
+	const classId = created.get('9B/Sc1');
+	if (classId === undefined) throw new Error('The demo seed did not create 9B/Sc1');
 	const [last] = db
 		.select()
 		.from(schema.session)
@@ -183,6 +184,7 @@ async function createUser(origin: string | undefined) {
 		body,
 		headers: { origin, accept: 'application/json' }
 	});
+	// eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- SAFETY: /setup answers with this JSON envelope; the script reads only its location.
 	const result = (await response.json()) as { type: string; location?: string };
 	if (result.location === '/') console.log(`Created ${EMAIL} / ${PASSWORD}`);
 	else if (result.location === '/login') console.log('A user exists already.');

@@ -12,7 +12,8 @@
 	// at once: roving tabindex keeps one tab in the Tab order.
 	function onkeydown(e: KeyboardEvent & { currentTarget: HTMLElement }) {
 		const tabs = [...e.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]')];
-		const at = tabs.indexOf(document.activeElement as HTMLElement);
+		const focused = document.activeElement;
+		const at = focused instanceof HTMLElement ? tabs.indexOf(focused) : -1;
 		const next =
 			e.key === 'ArrowRight'
 				? tabs[(at + 1) % tabs.length]

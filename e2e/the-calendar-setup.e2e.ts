@@ -487,9 +487,10 @@ test.describe.serial('the Calendar setup mode', () => {
 		await page.getByRole('menuitem', { name: '9B/Sc1, P1…' }).click();
 		await expect(note).toBeVisible();
 		const here = page.url();
-		await page
-			.locator('[aria-label="Next Teaching Week"]')
-			.evaluate((el) => (el as HTMLElement).click());
+		await page.locator('[aria-label="Next Teaching Week"]').evaluate((el) => {
+			if (!(el instanceof HTMLElement)) throw new Error('Next Teaching Week is not an HTMLElement');
+			el.click();
+		});
 		await expect(page).not.toHaveURL(here);
 		await expect(note).toHaveCount(0);
 		await page.goBack();

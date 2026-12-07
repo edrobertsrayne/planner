@@ -89,8 +89,8 @@ describe('Class Tones are assigned at creation, never derived (ADR-0013)', () =>
 		// setUp created two Classes, so the walk has reached its third and fourth positions.
 		expect(listClasses(db).find((c) => c.id === classA.id)?.tone).toBe(0);
 		expect(listClasses(db).find((c) => c.id === classB.id)?.tone).toBe(4);
-		expect(listClasses(db).find((c) => c.id === c3!.id)?.tone).toBe(6);
-		expect(listClasses(db).find((c) => c.id === c4!.id)?.tone).toBe(7);
+		expect(listClasses(db).find((c) => c.id === c3.id)?.tone).toBe(6);
+		expect(listClasses(db).find((c) => c.id === c4.id)?.tone).toBe(7);
 	});
 
 	test('deleting a Class frees its position and moves nobody', () => {
@@ -98,7 +98,7 @@ describe('Class Tones are assigned at creation, never derived (ADR-0013)', () =>
 		db.delete(schema.slot).where(eq(schema.slot.classId, classB.id)).run();
 		db.delete(schema.classes).where(eq(schema.classes.id, classB.id)).run();
 
-		const replacement = createClass(db, { label: '10C/Ph2 later set', courseId: course.id })!;
+		const replacement = createClass(db, { label: '10C/Ph2 later set', courseId: course.id });
 
 		expect(replacement.tone).toBe(classB.tone); // the freed position is reused
 		expect(listClasses(db).find((c) => c.id === classA.id)?.tone).toBe(classA.tone); // unmoved
@@ -339,9 +339,9 @@ describe('deleting a Class', () => {
 			asked = error;
 		}
 		expect(asked).toBeInstanceOf(Refused);
-		expect((asked as Refused).kind).toBe('unconfirmed');
+		expect(asked).toHaveProperty('kind', 'unconfirmed');
 		// 9B/Sc1 teaches three Lessons from 3 September, so by 14 September some are taught.
-		expect((asked as Error).message).toMatch(
+		expect(String(asked)).toMatch(
 			/Its timetable, its \d+ Sessions \(\d+ taught\) and its 1 Teaching note go with it\./
 		);
 
@@ -396,11 +396,9 @@ describe('deleting a Class', () => {
 		expect(classDetail(db, classA.id)).toBeNull();
 
 		const count = (table: 'slot' | 'session' | 'placement' | 'blocked_slot' | 'class_lesson') =>
-			(
-				db.$client
-					.prepare(`SELECT count(*) AS n FROM ${table} WHERE class_id = ?`)
-					.get(classA.id) as { n: number }
-			).n;
+			db.$client
+				.prepare<[string], { n: number }>(`SELECT count(*) AS n FROM ${table} WHERE class_id = ?`)
+				.get(classA.id)?.n;
 		// Continuation has no class_id: the rows left for the Class's old Sessions go with them.
 		const continuationsLeft = db
 			.select({ id: schema.continuation.id })

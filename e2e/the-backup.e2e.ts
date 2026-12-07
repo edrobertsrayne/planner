@@ -87,7 +87,7 @@ test.describe.serial('Back up and Restore', () => {
 		const file = await download;
 
 		expect(file.suggestedFilename()).toMatch(/^planner-backup-\d{4}-\d{2}-\d{2}\.tar$/);
-		backup = readFileSync((await file.path())!);
+		backup = readFileSync(await file.path());
 		expect(backup.length).toBeGreaterThan(0);
 	});
 

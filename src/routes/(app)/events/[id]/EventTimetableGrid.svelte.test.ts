@@ -42,7 +42,7 @@ const props = {
 function postOf(button: Element) {
 	const form = button.closest('form')!;
 	const field = (name: string) =>
-		(form.querySelector(`input[name="${name}"]`) as HTMLInputElement | null)?.value;
+		form.querySelector<HTMLInputElement>(`input[name="${name}"]`)?.value;
 	return { position: field('position'), scheduleId: field('scheduleId') };
 }
 

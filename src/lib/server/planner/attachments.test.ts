@@ -263,8 +263,9 @@ describe('attachment storage', () => {
 
 		// The file is written before the row, so an insert that fails must undo the file.
 		const failing = new Proxy(db, {
-			get(target, property, receiver) {
+			get(target, property, receiver): unknown {
 				if (property !== 'insert') return Reflect.get(target, property, receiver);
+				// eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- SAFETY: Drizzle's own write method, which the call below passes one table to.
 				const write = Reflect.get(target, property, receiver) as (table: unknown) => unknown;
 				const refused: Record<string, unknown> = {};
 				for (const step of ['values', 'returning']) refused[step] = () => refused;

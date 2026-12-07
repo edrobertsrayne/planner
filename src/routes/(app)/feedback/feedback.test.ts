@@ -3,6 +3,7 @@
 
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { GET, POST } from './+server';
+import { jsonAs } from '$lib/client/json';
 import { clearEnvForTests, setEnvForTests } from '$lib/server/env';
 import { resetFeedbackFetch, setFeedbackFetch } from '$lib/server/feedback';
 import {
@@ -43,14 +44,18 @@ function created(): Response {
 	return Response.json({ number: 42, html_url: ISSUE_URL }, { status: 201 });
 }
 
+// The route reads only the fields a test sets on the event, so the rest of RequestEvent is not built.
+// eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- SAFETY: see the comment above.
+const routeEvent = (event: object) => event as unknown as Parameters<typeof POST>[0];
+
 async function post(payload: unknown): Promise<{ status: number; json: Envelope }> {
 	const request = new Request('http://localhost/feedback', {
 		method: 'POST',
 		headers: { 'content-type': 'application/json' },
 		body: JSON.stringify(payload)
 	});
-	const response = await POST({ request } as unknown as Parameters<typeof POST>[0]);
-	return { status: response.status, json: (await response.json()) as Envelope };
+	const response = await POST(routeEvent({ request }));
+	return { status: response.status, json: await jsonAs<Envelope>(response) };
 }
 
 beforeEach(() => {
@@ -71,11 +76,11 @@ afterEach(() => {
 describe('GET /feedback', () => {
 	test('reports whether a token is configured', async () => {
 		setEnvForTests('GITHUB_FEEDBACK_TOKEN', '');
-		const off = await GET({} as Parameters<typeof GET>[0]);
+		const off = await GET(routeEvent({}));
 		expect(await off.json()).toEqual({ enabled: false });
 
 		setEnvForTests('GITHUB_FEEDBACK_TOKEN', 't');
-		const on = await GET({} as Parameters<typeof GET>[0]);
+		const on = await GET(routeEvent({}));
 		expect(await on.json()).toEqual({ enabled: true });
 	});
 });
@@ -123,7 +128,7 @@ describe('POST /feedback', () => {
 			headers: { 'content-type': 'application/json' },
 			body: '{'
 		});
-		const response = await POST({ request } as unknown as Parameters<typeof POST>[0]);
+		const response = await POST(routeEvent({ request }));
 		expect(response.status).toBe(400);
 		expect(await response.json()).toEqual({ error: 'The body must be a JSON object.' });
 	});

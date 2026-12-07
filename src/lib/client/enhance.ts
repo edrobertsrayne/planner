@@ -24,7 +24,7 @@ export function replaceQuery(href: string): Promise<void> {
 // an action can fail without setting one.
 export function failureReason(result: ActionResult, fallback: string): string {
 	if (result.type !== 'failure') return fallback;
-	const reason = result.data?.error;
+	const reason: unknown = result.data?.error;
 	return typeof reason === 'string' ? reason : fallback;
 }
 

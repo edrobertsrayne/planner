@@ -94,7 +94,7 @@
 					ends: schedule?.times[position]?.ends ?? ''
 				}
 			])
-		) as TimeFields;
+		);
 
 	// The default is read once, as the starting point: later refreshes must not overwrite what the
 	// teacher has already typed into the new row.
@@ -107,8 +107,8 @@
 	// teacher has changed, so another form's refresh on this page does not wipe a half-typed time.
 	let typed = $state<Record<string, string>>({});
 	const typedValue = (key: string, fallback: string) => typed[key] ?? fallback;
-	const remember = (key: string) => (event: Event) => {
-		typed[key] = (event.currentTarget as HTMLInputElement).value;
+	const remember = (key: string) => (event: Event & { currentTarget: { value: string } }) => {
+		typed[key] = event.currentTarget.value;
 	};
 	const forget = (id: string) => {
 		for (const key of Object.keys(typed)) if (key.startsWith(`${id}:`)) delete typed[key];

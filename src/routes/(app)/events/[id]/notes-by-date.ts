@@ -29,6 +29,6 @@ export function openDate(cards: readonly DateCard[], today: string, focus: strin
 // What was last written before a date, shown beside it so the next date is planned with it in view.
 // Dates with no note are skipped: an empty box says nothing.
 export function earlierNote(cards: readonly DateCard[], date: string) {
-	const found = cards.findLast((c) => c.date < date && c.note);
-	return found ? { date: found.date, note: found.note! } : null;
+	const found = cards.findLast((c): c is DateCard & { note: string } => c.date < date && !!c.note);
+	return found ? { date: found.date, note: found.note } : null;
 }

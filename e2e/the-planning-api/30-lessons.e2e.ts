@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { apiKey, createdId, keysOf } from './helpers.ts';
-import { BEARER, resetTo } from '../helpers.ts';
+import { jsonAs, BEARER, resetTo } from '../helpers.ts';
 
 // Covers the two Lesson endpoints over real HTTP (issue #159): creation with its defaults, the
 // list order, PATCH's partial semantics, and the null-topicId detach that makes a Standalone
@@ -114,7 +114,7 @@ test.describe.serial('the Lesson endpoints', () => {
 			headers: BEARER(token)
 		});
 		expect(list.status()).toBe(200);
-		const lessons = await list.json();
+		const lessons = await jsonAs<{ id: string }[]>(list);
 		expect(lessons.map((l: { id: string }) => l.id)).toEqual([lessonAId, lessonBId, lessonCId]);
 		for (const l of lessons) {
 			expect(keysOf(l)).toEqual(['body', 'id', 'length', 'position', 'status', 'title', 'topicId']);
@@ -286,7 +286,10 @@ test.describe.serial('the Lesson endpoints', () => {
 		expect((await detailWhileDetached.json()).topicId).toBeNull();
 
 		const list = await request.get(`/api/topics/${topicOneId}/lessons`, { headers: BEARER(token) });
-		expect((await list.json()).map((l: { id: string }) => l.id)).toEqual([lessonAId, lessonCId]);
+		expect((await jsonAs<{ id: string }[]>(list)).map((l: { id: string }) => l.id)).toEqual([
+			lessonAId,
+			lessonCId
+		]);
 
 		// Detach is two-way: filing the Lesson in a Topic puts it at the end of the Topic's order.
 		const reattach = await request.patch(`/api/lessons/${lessonBId}`, {
@@ -299,7 +302,7 @@ test.describe.serial('the Lesson endpoints', () => {
 		const filed = await request.get(`/api/topics/${topicOneId}/lessons`, {
 			headers: BEARER(token)
 		});
-		expect((await filed.json()).map((l: { id: string }) => l.id)).toEqual([
+		expect((await jsonAs<{ id: string }[]>(filed)).map((l: { id: string }) => l.id)).toEqual([
 			lessonAId,
 			lessonCId,
 			lessonBId

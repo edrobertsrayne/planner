@@ -17,8 +17,8 @@ function refusalOf(write: () => unknown): string {
 	try {
 		write();
 	} catch (thrown) {
-		const error = thrown as Error & { cause?: Error };
-		return error.cause?.message ?? error.message;
+		if (!(thrown instanceof Error)) throw thrown;
+		return thrown.cause instanceof Error ? thrown.cause.message : thrown.message;
 	}
 	return '';
 }
@@ -146,7 +146,7 @@ test('the Sequence migration resets the plan and keeps content and the calendar'
 	runMigrations(client, folder);
 
 	const count = (table: string) =>
-		(client.prepare(`SELECT count(*) AS n FROM ${table}`).get() as { n: number }).n;
+		client.prepare<[], { n: number }>(`SELECT count(*) AS n FROM ${table}`).get()?.n;
 	for (const kept of ['course', 'topic', 'lesson', 'class', 'slot', 'term', 'blocked_day'])
 		expect(count(kept), kept).toBe(1);
 	for (const emptied of [
@@ -208,7 +208,7 @@ describe('runMigrations', () => {
 		runMigrations(client, migrationsFolder);
 
 		const count = (table: string) =>
-			(client.prepare(`SELECT count(*) AS n FROM ${table}`).get() as { n: number }).n;
+			client.prepare<[], { n: number }>(`SELECT count(*) AS n FROM ${table}`).get()?.n;
 		expect(count('course')).toBe(1);
 		expect(count('topic')).toBe(1);
 		expect(count('class')).toBe(1);
@@ -232,7 +232,7 @@ describe('runMigrations', () => {
 		);
 
 		const count = (table: string) =>
-			(client.prepare(`SELECT count(*) AS n FROM ${table}`).get() as { n: number }).n;
+			client.prepare<[], { n: number }>(`SELECT count(*) AS n FROM ${table}`).get()?.n;
 		expect(count('topic')).toBe(0);
 		expect(
 			client

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { resetTo } from './helpers.ts';
+import { jsonAs, resetTo } from './helpers.ts';
 
 test.beforeAll(() => resetTo('empty'));
 
@@ -8,7 +8,7 @@ test.beforeAll(() => resetTo('empty'));
 test('the manifest and its icons answer 200 with no session', async ({ page }) => {
 	const manifest = await page.request.get('/manifest.webmanifest');
 	expect(manifest.status()).toBe(200);
-	const body = await manifest.json();
+	const body = await jsonAs<{ icons: { src: string }[] }>(manifest);
 	expect(body).toMatchObject({
 		name: 'Planner',
 		short_name: 'Planner',
@@ -16,7 +16,7 @@ test('the manifest and its icons answer 200 with no session', async ({ page }) =
 		display: 'standalone'
 	});
 
-	for (const icon of body.icons as { src: string }[]) {
+	for (const icon of body.icons) {
 		expect((await page.request.get(icon.src)).status(), icon.src).toBe(200);
 	}
 	expect((await page.request.get('/apple-touch-icon.png')).status()).toBe(200);

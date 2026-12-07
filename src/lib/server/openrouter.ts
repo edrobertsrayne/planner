@@ -5,7 +5,28 @@
 // route cannot be used as a general model proxy. A model failure is a `StructuredModelError`;
 // the feedback title falls back to its first line rather than blocking the issue.
 
+import { z } from 'zod';
+
 import { getServerEnv } from './env';
+
+// The chat-completion fields this reads. The response may carry more, which is ignored.
+const CompletionBody = z.object({
+	choices: z
+		.array(
+			z.object({
+				message: z.object({ content: z.unknown() }).optional(),
+				finish_reason: z.string().nullish()
+			})
+		)
+		.optional(),
+	usage: z
+		.object({
+			prompt_tokens: z.number().optional(),
+			completion_tokens: z.number().optional(),
+			total_tokens: z.number().optional()
+		})
+		.optional()
+});
 
 /** OpenRouter chat-completions endpoint (server-side only). */
 export const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
@@ -91,7 +112,7 @@ function contentToText(content: unknown): string {
 	if (typeof content === 'string') return content;
 	if (Array.isArray(content)) {
 		return content
-			.map((part) => {
+			.map((part: unknown) => {
 				if (typeof part === 'string') return part;
 				if (part !== null && typeof part === 'object' && 'text' in part) {
 					const text = part.text;
@@ -186,12 +207,9 @@ export async function liveStructuredTransport(
 
 	if (!response.ok) throw statusError(response.status);
 
-	let body: {
-		choices?: Array<{ message?: { content?: unknown }; finish_reason?: string | null }>;
-		usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number };
-	};
+	let body: z.infer<typeof CompletionBody>;
 	try {
-		body = await response.json();
+		body = CompletionBody.parse(await response.json());
 	} catch (error) {
 		throw new StructuredModelError('The model returned an unreadable response. Please try again.', {
 			code: MODEL_RETRYABLE_CODE,

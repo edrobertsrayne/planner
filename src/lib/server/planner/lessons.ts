@@ -171,9 +171,13 @@ export function editLesson(
 	}
 	if (moves) next.topicId = topicId;
 
-	const changed = Object.fromEntries(
-		Object.entries(next).filter(([key, value]) => row[key as keyof typeof row] !== value)
-	) as typeof next;
+	// Object.keys widens its keys to string. next holds only this table's columns, so the cast names them.
+	// eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- SAFETY: next's keys are lesson columns
+	const keys = Object.keys(next) as (keyof typeof next)[];
+	const changed: Partial<typeof next> = {};
+	for (const key of keys) {
+		if (row[key] !== next[key]) Object.assign(changed, { [key]: next[key] });
+	}
 	if (Object.keys(changed).length === 0) return { lesson: row, placementsMoved: [] };
 
 	// The row and every Class's re-derivation commit together: a stored Length whose Classes were

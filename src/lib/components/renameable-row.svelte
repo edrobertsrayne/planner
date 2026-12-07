@@ -74,7 +74,7 @@
 				class="h-10 w-64 text-2xl font-semibold"
 				name={field}
 				value={name}
-				onkeydown={(e) => {
+				onkeydown={(e: KeyboardEvent) => {
 					if (e.key === 'Escape') {
 						e.preventDefault();
 						abandoned = true;

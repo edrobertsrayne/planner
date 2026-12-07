@@ -103,7 +103,7 @@ describe('the Session panel', () => {
 		await expect.element(tick).toBeChecked();
 		const [url, init] = fetched.mock.calls.find(([, init]) => init?.method === 'POST')!;
 		expect(url).toBe('/session/readiness');
-		expect(JSON.parse(init!.body as string)).toEqual({
+		expect(JSON.parse(String(init?.body))).toEqual({
 			...occasion,
 			lessonId: 'lesson-1',
 			ready: true

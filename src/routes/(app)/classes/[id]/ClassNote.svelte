@@ -11,7 +11,7 @@
 	// blur, once typing pauses, and as the page unloads, all through the one `?/setClassNote`.
 	let { classId, note }: { classId: string; note: string | null } = $props();
 
-	let form: HTMLFormElement | null = $state(null);
+	let form = $state<HTMLFormElement | null>(null);
 
 	const saver = createLessonSaver({
 		save: async (keepalive) => {

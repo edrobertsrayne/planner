@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import {
+	jsonAs,
 	BEARER,
 	FIXTURE_COURSE,
 	isoDate,
@@ -100,16 +101,16 @@ test.describe.serial('moving Lessons in a Sequence by drag', () => {
 	test.beforeAll(async ({ browser }) => {
 		const page = await openPage(browser);
 		const token = await standingKey(page);
-		const courses = await (
+		const courses = await jsonAs<{ id: string; name: string }[]>(
 			await page.request.get('/api/courses', { headers: BEARER(token) })
-		).json();
+		);
 		const courseId = courses.find((c: { name: string }) => c.name === FIXTURE_COURSE).id;
-		const topic = await (
+		const topic = await jsonAs<{ id: string }>(
 			await page.request.post(`/api/courses/${courseId}/topics`, {
 				headers: BEARER(token),
 				data: { name: 'Moves' }
 			})
-		).json();
+		);
 		for (const letter of LETTERS) {
 			const response = await page.request.post(`/api/topics/${topic.id}/lessons`, {
 				headers: BEARER(token),
@@ -209,7 +210,7 @@ test.describe.serial('moving Lessons in a Sequence by drag', () => {
 		// poll can read it.
 		await page.evaluate(() => {
 			const owners = new Set<string>();
-			(window as unknown as { owners: Set<string> }).owners = owners;
+			Object.assign(window, { owners });
 			new MutationObserver(() => {
 				const title = document
 					.querySelector('[data-drop-line]')
@@ -227,6 +228,7 @@ test.describe.serial('moving Lessons in a Sequence by drag', () => {
 		await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
 		// While the pointer was still, the Lessons that scrolled under it each got the drop line.
 		await expect
+			// eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- SAFETY: the test above puts owners on window.
 			.poll(() => page.evaluate(() => (window as unknown as { owners: Set<string> }).owners.size))
 			.toBeGreaterThan(3);
 
@@ -636,9 +638,9 @@ test.describe.serial('the Assign Topic menu', () => {
 	test.beforeAll(async ({ browser }) => {
 		const page = await openPage(browser);
 		const token = await standingKey(page);
-		const courses = await (
+		const courses = await jsonAs<{ id: string; name: string }[]>(
 			await page.request.get('/api/courses', { headers: BEARER(token) })
-		).json();
+		);
 		const courseId = courses.find((c: { name: string }) => c.name === FIXTURE_COURSE).id;
 		for (let n = 1; n <= 30; n++) {
 			const response = await page.request.post(`/api/courses/${courseId}/topics`, {

@@ -6,6 +6,7 @@ import { defineConfig, includeIgnoreFile } from 'eslint/config';
 import globals from 'globals';
 import ts from 'typescript-eslint';
 import vitest from '@vitest/eslint-plugin';
+import unicorn from 'eslint-plugin-unicorn';
 
 const gitignorePath = path.resolve(import.meta.dirname, '.gitignore');
 
@@ -32,6 +33,58 @@ export default defineConfig(
 				extraFileExtensions: ['.svelte'],
 				parser: ts.parser
 			}
+		}
+	},
+	{
+		// Type-aware rules, ported from cloudflare/oxlint-config.
+		files: ['**/*.{ts,tsx,mts,cts}', '**/*.svelte', '**/*.svelte.ts'],
+		ignores: ['playwright.config.ts'],
+		plugins: { unicorn },
+		languageOptions: {
+			parserOptions: { projectService: true, extraFileExtensions: ['.svelte'], parser: ts.parser }
+		},
+		rules: {
+			eqeqeq: 'error',
+			'no-eval': 'error',
+			'no-promise-executor-return': 'error',
+			'unicorn/prefer-set-has': 'error',
+			'@typescript-eslint/only-throw-error': 'error',
+			'@typescript-eslint/unbound-method': 'error',
+			'@typescript-eslint/consistent-type-imports': 'error',
+			'@typescript-eslint/no-confusing-non-null-assertion': 'error',
+			'@typescript-eslint/no-non-null-assertion': 'error',
+			'@typescript-eslint/no-unnecessary-type-assertion': 'error',
+			'@typescript-eslint/no-unsafe-argument': 'error',
+			'@typescript-eslint/no-unsafe-assignment': 'error',
+			'@typescript-eslint/no-unsafe-call': 'error',
+			'@typescript-eslint/no-unsafe-member-access': 'error',
+			'@typescript-eslint/no-unsafe-return': 'error',
+			'@typescript-eslint/no-unsafe-type-assertion': 'error',
+			'@typescript-eslint/switch-exhaustiveness-check': [
+				'error',
+				{ allowDefaultCaseForExhaustiveSwitch: true, considerDefaultExhaustiveForUnions: true }
+			],
+			'@typescript-eslint/no-misused-promises': 'error',
+			'@typescript-eslint/no-floating-promises': 'error',
+			'@typescript-eslint/use-unknown-in-catch-callback-variable': 'error'
+		}
+	},
+	{
+		// Outside every tsconfig, so not type-aware: the Playwright config is linted without a project.
+		files: ['playwright.config.ts'],
+		languageOptions: { parser: ts.parser }
+	},
+	{
+		// Test files may use any, non-null assertions and unbound methods (cloudflare/oxlint-config overrides).
+		files: ['**/*.{test,spec,integration,e2e}.{ts,tsx,mts,cts}', '**/__tests__/**'],
+		rules: {
+			'@typescript-eslint/no-explicit-any': 'off',
+			'@typescript-eslint/no-non-null-assertion': 'off',
+			'@typescript-eslint/no-unsafe-argument': 'off',
+			'@typescript-eslint/no-unsafe-assignment': 'off',
+			'@typescript-eslint/no-unsafe-member-access': 'off',
+			'@typescript-eslint/only-throw-error': 'off',
+			'@typescript-eslint/unbound-method': 'off'
 		}
 	},
 	// svelte/no-navigation-without-resolve wants every internal link built with resolve(). It reads

@@ -1,4 +1,5 @@
 import Database from 'better-sqlite3';
+import type * as NodeFs from 'node:fs';
 import {
 	closeSync,
 	cpSync,
@@ -35,7 +36,7 @@ import { sizeOfFd, tarChunks } from './tar';
 // mode stops.
 const unremovable = vi.hoisted(() => ({ path: null as string | null }));
 vi.mock('node:fs', async (importOriginal) => {
-	const fs = await importOriginal<typeof import('node:fs')>();
+	const fs = await importOriginal<typeof NodeFs>();
 	return {
 		...fs,
 		rmSync: (...args: Parameters<typeof fs.rmSync>) => {
@@ -133,13 +134,13 @@ async function archiveOf(files: { name: string; path: string }[]) {
 	}
 }
 
-function streamOf(bytes: Uint8Array) {
-	return new Response(bytes as Uint8Array<ArrayBuffer>).body!;
+function streamOf(bytes: Uint8Array<ArrayBuffer>) {
+	return new Response(bytes).body!;
 }
 
 function restoreInto(
 	target: ReturnType<typeof instance>,
-	archive: Uint8Array,
+	archive: Uint8Array<ArrayBuffer>,
 	body: ReadableStream<Uint8Array> = streamOf(archive)
 ) {
 	const done = restoreBackup({
@@ -345,7 +346,10 @@ describe('Back up then Restore', () => {
 });
 
 describe('Restore refuses before it writes anything', () => {
-	async function refused(archive: (good: Uint8Array) => Uint8Array, message: RegExp) {
+	async function refused(
+		archive: (good: Uint8Array<ArrayBuffer>) => Uint8Array<ArrayBuffer>,
+		message: RegExp
+	) {
 		const source = instance();
 		populate(source);
 		const good = await collect(createBackup(source.client, source.databaseUrl).body);

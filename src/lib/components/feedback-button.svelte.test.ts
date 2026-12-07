@@ -17,8 +17,10 @@ afterEach(() => vi.unstubAllGlobals());
 describe('the feedback button', () => {
 	test('is absent when feedback is not configured', async () => {
 		stubFetch(false);
-		render(FeedbackButton);
-		await new Promise((resolve) => setTimeout(resolve, 50));
+		await render(FeedbackButton);
+		await new Promise((resolve) => {
+			setTimeout(resolve, 50);
+		});
 		expect(page.getByRole('button', { name: 'Send feedback' }).query()).toBeNull();
 	});
 
@@ -26,7 +28,7 @@ describe('the feedback button', () => {
 		const stub = stubFetch(true, () =>
 			Response.json({ number: 7, url: 'https://example.test/7' }, { status: 201 })
 		);
-		render(Harness);
+		await render(Harness);
 		await page.getByRole('button', { name: 'Send feedback' }).click();
 		await page.getByRole('textbox', { name: 'Feedback' }).fill('Too many clicks');
 		await page.getByRole('button', { name: 'Send', exact: true }).click();
@@ -45,7 +47,7 @@ describe('the feedback button', () => {
 		stubFetch(true, () =>
 			Response.json({ error: 'GitHub refused the issue (status 401).' }, { status: 502 })
 		);
-		render(Harness);
+		await render(Harness);
 		await page.getByRole('button', { name: 'Send feedback' }).click();
 		await page.getByRole('textbox', { name: 'Feedback' }).fill('Too many clicks');
 		await page.getByRole('button', { name: 'Send', exact: true }).click();

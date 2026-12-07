@@ -77,6 +77,7 @@ async function createUser(origin: string) {
 		body,
 		headers: { origin, accept: 'application/json' }
 	});
+	// eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- SAFETY: /setup answers with this JSON envelope; the script reads only its location.
 	const result = (await response.json()) as { type: string; location?: string };
 	if (result.location !== '/') {
 		throw new Error(`/setup answered ${response.status}: ${JSON.stringify(result)}`);
@@ -112,7 +113,9 @@ function seedStandard() {
 	// Calendar cell visible without navigating the ribbon.
 	const weeks = teachingWeeks(db);
 	const opening = defaultWeek(weeks, now);
-	const letter = weeks.find((w) => w.weekCommencing === opening)!.letter;
+	const week = weeks.find((w) => w.weekCommencing === opening);
+	if (!week) throw new Error(`No teaching week opens on ${opening}`);
+	const letter = week.letter;
 	// Three periods a week, Mon, Wed and Fri P1: a realistic KS3 cadence, and enough future
 	// Available Slots for the Planning test to page against. The Timetable grid posts `from` =
 	// the date it shows, which is today.
@@ -393,10 +396,10 @@ switch (command) {
 			throw new Error('Usage: reset <empty|standard> <origin>');
 		}
 		const tables = client
-			.prepare(
+			.prepare<[], { name: string }>(
 				`SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name != '__drizzle_migrations'`
 			)
-			.all() as { name: string }[];
+			.all();
 		// The pragma is ignored inside a transaction, so it brackets one.
 		client.exec('PRAGMA foreign_keys = OFF');
 		inTransaction(client, () => {

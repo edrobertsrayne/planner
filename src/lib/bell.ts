@@ -35,6 +35,8 @@ export type DayRow = {
 	times: BellTime | null;
 };
 
+type TimedRow = Omit<DayRow, 'times'> & { times: BellTime };
+
 const untimed = (position: number, label: string): DayRow => ({
 	position,
 	scheduleId: null,
@@ -52,11 +54,14 @@ export function defaultSchedule(schedules: readonly BellSchedule[]) {
 // six Periods between the two untimed bands, exactly as before ADR-0033.
 export function dayRows(schedules: readonly BellSchedule[]): DayRow[] {
 	const fallback = defaultSchedule(schedules);
-	const periods = [1, 2, 3, 4, 5, 6].map((p) => ({
+	if (!fallback) {
+		const periods = [1, 2, 3, 4, 5, 6].map((p) => untimed(p, `P${p}`));
+		return [untimed(0, 'Before school'), ...periods, untimed(7, 'After school')];
+	}
+	const periods = [1, 2, 3, 4, 5, 6].map((p): TimedRow => ({
 		...untimed(p, `P${p}`),
-		times: fallback?.times[p] ?? null
+		times: fallback.times[p]
 	}));
-	if (!fallback) return [untimed(0, 'Before school'), ...periods, untimed(7, 'After school')];
 
 	const intervals = [BREAK, LUNCH].flatMap((position) => {
 		const groups = new Map<string, BellSchedule[]>();
@@ -66,7 +71,7 @@ export function dayRows(schedules: readonly BellSchedule[]): DayRow[] {
 			groups.set(key, [...(groups.get(key) ?? []), s]);
 		}
 		const word = position === BREAK ? 'Break' : 'Lunch';
-		return [...groups.values()].map((group): DayRow => ({
+		return [...groups.values()].map((group): TimedRow => ({
 			position,
 			scheduleId: (group.find((s) => s.isDefault) ?? group[0]).id,
 			scheduleIds: group.map((s) => s.id),
@@ -76,7 +81,7 @@ export function dayRows(schedules: readonly BellSchedule[]): DayRow[] {
 	});
 	const timed = [...periods, ...intervals].sort(
 		(a, b) =>
-			a.times!.starts.localeCompare(b.times!.starts) || a.times!.ends.localeCompare(b.times!.ends)
+			a.times.starts.localeCompare(b.times.starts) || a.times.ends.localeCompare(b.times.ends)
 	);
 	return [untimed(0, 'Before school'), ...timed, untimed(7, 'After school')];
 }
@@ -89,7 +94,8 @@ export function rowIndexOf(
 ): number {
 	return rows.findIndex(
 		(r) =>
-			r.position === position && (r.scheduleIds.length === 0 || r.scheduleIds.includes(scheduleId!))
+			r.position === position &&
+			(r.scheduleIds.length === 0 || (scheduleId !== null && r.scheduleIds.includes(scheduleId)))
 	);
 }
 

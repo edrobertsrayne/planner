@@ -16,9 +16,9 @@ async function settingsGeometry(page: Page) {
 	).toBeVisible();
 	return page.evaluate(() => {
 		const cardWith = (text: string) =>
-			[...document.querySelectorAll('[data-slot="card"]')].find((card) =>
+			[...document.querySelectorAll<HTMLElement>('[data-slot="card"]')].find((card) =>
 				card.querySelector('[data-slot="card-title"]')?.textContent?.includes(text)
-			) as HTMLElement | undefined;
+			);
 		const password = cardWith('Change password');
 		const apiKey = cardWith('API key');
 		const backup = cardWith('Backup');

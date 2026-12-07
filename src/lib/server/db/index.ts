@@ -77,9 +77,12 @@ export function runMigrations(client: Client, migrationsFolder = 'drizzle') {
 				client.exec('PRAGMA foreign_keys = ON');
 			}
 		} catch (cause) {
-			throw new Error(`Migration "${migration.name}" failed: ${(cause as Error).message}`, {
-				cause
-			});
+			throw new Error(
+				`Migration "${migration.name}" failed: ${cause instanceof Error ? cause.message : String(cause)}`,
+				{
+					cause
+				}
+			);
 		}
 	}
 }

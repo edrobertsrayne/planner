@@ -102,7 +102,7 @@ export function removeAttachmentFiles(dir: string, ids: readonly string[]): void
 		try {
 			unlinkSync(join(dir, id));
 		} catch (cause) {
-			if ((cause as NodeJS.ErrnoException).code !== 'ENOENT') throw cause;
+			if (!(cause instanceof Error) || !('code' in cause) || cause.code !== 'ENOENT') throw cause;
 		}
 	}
 }

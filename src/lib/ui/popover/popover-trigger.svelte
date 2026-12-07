@@ -11,9 +11,9 @@
 
 	const ctx = getPopoverContext();
 	const triggerProps = $derived({
-		type: 'button',
+		type: 'button' as const,
 		popovertarget: ctx.id,
-		'aria-haspopup': 'dialog',
+		'aria-haspopup': 'dialog' as const,
 		'aria-expanded': ctx.open,
 		...rest
 	});
@@ -22,5 +22,5 @@
 {#if child}
 	{@render child({ props: triggerProps })}
 {:else}
-	<button {...triggerProps as HTMLButtonAttributes}>{@render children?.()}</button>
+	<button {...triggerProps}>{@render children?.()}</button>
 {/if}

@@ -48,7 +48,7 @@ describe('an Event Slot never shares a position with a Class Slot', () => {
 		const { db, course } = setUp();
 		const event = createEvent(db, { name: 'Y11 intervention', kind: 'intervention' });
 		takeEventSlot(db, { eventId: event.id, week: 'A', day: 1, position: 2, from: null });
-		const classC = createClass(db, { label: '9C/Sc2', courseId: course.id })!;
+		const classC = createClass(db, { label: '9C/Sc2', courseId: course.id });
 
 		refused(
 			() => addSlot(db, { classId: classC.id, week: 'A', day: 1, period: 2 }),
@@ -61,7 +61,7 @@ describe('an Event Slot never shares a position with a Class Slot', () => {
 		const { db, course } = setUp();
 		const event = createEvent(db, { name: 'Y11 intervention', kind: 'intervention' });
 		takeEventSlot(db, { eventId: event.id, week: 'A', day: 1, position: 2, from: null });
-		const classC = createClass(db, { label: '9C/Sc2', courseId: course.id })!;
+		const classC = createClass(db, { label: '9C/Sc2', courseId: course.id });
 
 		refused(
 			() =>
@@ -98,7 +98,7 @@ describe('an Event Slot never shares a position with a Class Slot', () => {
 		});
 		expect([before.slot.position, after.slot.position]).toEqual([0, 7]);
 
-		const classC = createClass(db, { label: '9C/Sc2', courseId: course.id })!;
+		const classC = createClass(db, { label: '9C/Sc2', courseId: course.id });
 		expect(() => addSlot(db, { classId: classC.id, week: 'B', day: 2, period: 7 })).toThrow(
 			/period/i
 		);
@@ -141,7 +141,7 @@ describe('Event Slots hold between dates, as Slots do (ADR-0006)', () => {
 		expect(activeEventSlots(db, '2027-01-04')).toEqual([]);
 
 		// The replacement starts the day the Event ends, which window-aware uniqueness allows.
-		const classC = createClass(db, { label: '9C/Sc2', courseId: course.id })!;
+		const classC = createClass(db, { label: '9C/Sc2', courseId: course.id });
 		expect(
 			addSlot(db, { classId: classC.id, ...position, period: 2, holdsFrom: '2027-01-04' })
 		).toBeTruthy();
@@ -396,7 +396,7 @@ describe('an Event is renamed and deleted', () => {
 		expect(listEvents(db, { today: '2026-11-03' })).toEqual([]);
 		expect(activeEventSlots(db, '2026-11-03')).toEqual([]);
 
-		const classC = createClass(db, { label: '9C/Sc2', courseId: course.id })!;
+		const classC = createClass(db, { label: '9C/Sc2', courseId: course.id });
 		expect(addSlot(db, { classId: classC.id, week: 'A', day: 1, period: 2 })).toBeTruthy();
 		expect(deleteEvent(db, { id: event.id, confirmed: true })).toBeUndefined();
 	});

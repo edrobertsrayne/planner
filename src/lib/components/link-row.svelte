@@ -43,7 +43,7 @@
 			autocomplete="off"
 			class="h-7 text-xs md:text-xs"
 			placeholder="Label"
-			onkeydown={(e) => {
+			onkeydown={(e: KeyboardEvent) => {
 				if (e.key === 'Escape') {
 					e.preventDefault();
 					editing = false;

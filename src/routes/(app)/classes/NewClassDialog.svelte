@@ -40,7 +40,7 @@
 
 <Dialog.Root onOpenChange={() => (error = null)}>
 	<Dialog.Trigger>
-		{#snippet child({ props })}
+		{#snippet child({ props }: { props: Record<string, unknown> })}
 			{@render trigger(props)}
 		{/snippet}
 	</Dialog.Trigger>
@@ -91,7 +91,7 @@
 						name="courseId"
 						id="new-class-course"
 						value={course?.id ?? ''}
-						onValueChange={(id) => (pickedCourseId = id)}
+						onValueChange={(id: string) => (pickedCourseId = id)}
 						options={courseOptions}
 						class="w-full"
 					/>
@@ -107,7 +107,7 @@
 							name="scheduleId"
 							id="new-class-schedule"
 							value={schedule?.id ?? ''}
-							onValueChange={(id) => (pickedScheduleId = id)}
+							onValueChange={(id: string) => (pickedScheduleId = id)}
 							options={scheduleOptions}
 							class="w-full"
 						/>
@@ -122,7 +122,7 @@
 
 			<Dialog.Footer class="mt-6">
 				<Dialog.Close>
-					{#snippet child({ props })}
+					{#snippet child({ props }: { props: Record<string, unknown> })}
 						<Button {...props} variant="ghost">Cancel</Button>
 					{/snippet}
 				</Dialog.Close>
