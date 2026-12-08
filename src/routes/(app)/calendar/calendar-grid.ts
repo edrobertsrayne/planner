@@ -140,7 +140,7 @@ export function toGrid(
 		for (let p = cell.periodFrom; p <= cell.periodTo; p++) {
 			const ri = rowOfPeriod.get(p);
 			if (ri === undefined) continue;
-			const last = run[run.length - 1];
+			const last = run.at(-1);
 			if (last !== undefined && ri !== last + 1) flush();
 			run.push(ri);
 		}
@@ -184,7 +184,8 @@ export function eventSpans(column: readonly ({ eventId: string; position: number
 			const prev = column[j - 1];
 			const next = column[j];
 			// Both Periods, in Period order; the rows are adjacent by construction of the loop.
-			if (!prev || !next || next.eventId !== here.eventId) break;
+			if (!prev || !next) break;
+			if (next.eventId !== here.eventId) break;
 			if (prev.position < 1 || prev.position > 5 || next.position !== prev.position + 1) break;
 			spans[i]++;
 			spans[j] = 0;

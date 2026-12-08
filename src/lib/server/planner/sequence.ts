@@ -124,17 +124,19 @@ export function assignTopic(
 	db: Db,
 	{ classId, topicId, today }: { classId: string; topicId: string; today: string }
 ) {
-	const [cls] = db
+	const cls = db
 		.select({ courseId: schema.classes.courseId })
 		.from(schema.classes)
 		.where(eq(schema.classes.id, classId))
-		.all();
+		.all()
+		.at(0);
 	if (!cls) throw new Refused('missing', 'Class not found.');
-	const [top] = db
+	const top = db
 		.select({ courseId: schema.topic.courseId, name: schema.topic.name })
 		.from(schema.topic)
 		.where(eq(schema.topic.id, topicId))
-		.all();
+		.all()
+		.at(0);
 	if (!top) throw new Refused('missing', 'Topic not found.');
 	if (cls.courseId !== top.courseId) {
 		throw new Refused('invalid', "This Topic does not belong to the Class's Course.");
@@ -387,11 +389,12 @@ export function topicOptions(
 
 // The Sequence tab's read: the entries in order, and the Course's Topics with their counts.
 export function sequenceView(db: Db, { classId, today }: { classId: string; today: string }) {
-	const [cls] = db
+	const cls = db
 		.select({ courseId: schema.classes.courseId })
 		.from(schema.classes)
 		.where(eq(schema.classes.id, classId))
-		.all();
+		.all()
+		.at(0);
 	if (!cls) return null;
 
 	const fixed = fixedLessonIds(db, classId, today);

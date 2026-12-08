@@ -28,7 +28,7 @@
 	// The first Course stands in until the teacher picks another: a Class needs one, and the
 	// list cannot change while the dialog is open.
 	const courseOptions = $derived(courses.map((c) => ({ value: c.id, label: c.name })));
-	const course = $derived(courses.find((c) => c.id === pickedCourseId) ?? courses[0]);
+	const course = $derived(courses.find((c) => c.id === pickedCourseId) ?? courses.at(0));
 
 	// The default Bell Schedule stands in until the teacher picks another, as the Course does.
 	let pickedScheduleId = $state('');

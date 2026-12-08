@@ -29,6 +29,13 @@ import {
 } from './index';
 import * as schema from '../db/schema';
 
+// A Class's Thursday Slot, from a whole-table read: the day every row these cases use falls on.
+const thursdayOf =
+	(slots: (typeof schema.slot.$inferSelect)[], classId: string) => (period: number) =>
+		slots.find(
+			(s) => s.classId === classId && s.week === 'A' && s.day === 4 && s.period === period
+		)!;
+
 describe('the Agenda', () => {
 	// 2026-09-03 is a Thursday, the day Term 1 opens. classA's first Available Slot is that
 	// Thursday's double (P5, P6); classB's is the following Monday (2026-09-07) P1.
@@ -201,10 +208,7 @@ describe('the Agenda', () => {
 		makeLessons(db, forces.id, 3);
 		assignTopic(db, { classId: classA.id, topicId: forces.id, today: '2026-09-03' });
 		const slots = db.select().from(schema.slot).all();
-		const thu = (period: number) =>
-			slots.find(
-				(s) => s.classId === classA.id && s.week === 'A' && s.day === 4 && s.period === period
-			)!;
+		const thu = thursdayOf(slots, classA.id);
 		blockSlot(db, {
 			classId: classA.id,
 			date: '2026-09-03',
@@ -230,10 +234,7 @@ describe('the Agenda', () => {
 		const [wide] = makeLessons(db, forces.id, 1, 2);
 		assignTopic(db, { classId: classA.id, topicId: forces.id, today: '2026-09-03' });
 		const slots = db.select().from(schema.slot).all();
-		const thu = (period: number) =>
-			slots.find(
-				(s) => s.classId === classA.id && s.week === 'A' && s.day === 4 && s.period === period
-			)!;
+		const thu = thursdayOf(slots, classA.id);
 		const rowOf = () =>
 			agenda(db, { today: '2026-09-03', horizonDays: 1 }).rows.find(
 				(r) => r.classId === classA.id && r.date === '2026-09-03' && r.periodFrom === 5
@@ -743,7 +744,9 @@ describe('Readiness', () => {
 		expect(rows[0].lesson?.ready).toBe(true);
 
 		// Idempotent: setting true again does not throw or duplicate
-		expect(() => setReadiness(db, l1.id, classA.id, true)).not.toThrow();
+		expect(() => {
+			setReadiness(db, l1.id, classA.id, true);
+		}).not.toThrow();
 		rows = agenda(db, { today: '2026-09-03', horizonDays: 7 }).rows;
 		expect(rows[0].lesson?.ready).toBe(true);
 
@@ -752,7 +755,9 @@ describe('Readiness', () => {
 		expect(rows[0].lesson?.ready).toBe(false);
 
 		// Idempotent: setting false again does not throw
-		expect(() => setReadiness(db, l1.id, classA.id, false)).not.toThrow();
+		expect(() => {
+			setReadiness(db, l1.id, classA.id, false);
+		}).not.toThrow();
 		rows = agenda(db, { today: '2026-09-03', horizonDays: 7 }).rows;
 		expect(rows[0].lesson?.ready).toBe(false);
 	});

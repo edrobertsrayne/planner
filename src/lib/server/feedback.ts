@@ -59,12 +59,10 @@ export function validateFeedbackBody(body: unknown): FeedbackInput {
 	}
 	const parsed = FeedbackBody.safeParse(body);
 	if (!parsed.success) {
+		// A failed parse always carries at least one issue.
 		const issue = parsed.error.issues[0];
-		const field = typeof issue?.path[0] === 'string' ? issue.path[0] : '';
-		throw new FeedbackInputError(
-			field,
-			issue?.message ?? 'The feedback request must be an object.'
-		);
+		const field = typeof issue.path[0] === 'string' ? issue.path[0] : '';
+		throw new FeedbackInputError(field, issue.message);
 	}
 	return parsed.data;
 }

@@ -95,7 +95,9 @@
 				if (!r.ok) throw new SessionLoadError(r.status);
 				return jsonAs<SessionDetail>(r);
 			})
-			.then((d) => showDetail(d))
+			.then((d) => {
+				showDetail(d);
+			})
 			.catch((error: unknown) => {
 				// 400/404 mean the occasion names no Session (a period that is not a whole number,
 				// an unknown Class). Anything else is a load that failed — a dropped connection, a
@@ -103,7 +105,9 @@
 				const status = error instanceof SessionLoadError ? error.status : null;
 				load = { state: status === 400 || status === 404 ? 'missing' : 'failed' };
 			});
-		return () => notes.flush();
+		return () => {
+			notes.flush();
+		};
 	});
 
 	// The four writes share one shape: a JSON body out, a detail back, a refusal that carries the
@@ -378,7 +382,7 @@
 							</Button>
 						</div>
 					{/if}
-					{#if errors.continue || errors.uncontinue}
+					{#if errors.continue ?? errors.uncontinue}
 						<p class="mt-1 text-xs text-destructive">{errors.continue ?? errors.uncontinue}</p>
 					{/if}
 					<div class="mt-3 empty:hidden">
@@ -441,4 +445,8 @@
 	<p class="mt-4 text-sm text-muted-foreground">Loading…</p>
 {/if}
 
-<svelte:window onpagehide={() => notes.flush()} />
+<svelte:window
+	onpagehide={() => {
+		notes.flush();
+	}}
+/>

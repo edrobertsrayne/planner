@@ -9,31 +9,34 @@ export const LUNCH = 9;
 // The positions a Bell Schedule times, in the order its setup lists them.
 export const TIMED_POSITIONS = [1, 2, 3, 4, 5, 6, BREAK, LUNCH] as const;
 
-export type BellTime = { starts: string; ends: string };
+export interface BellTime {
+	starts: string;
+	ends: string;
+}
 
-export type BellSchedule = {
+export interface BellSchedule {
 	id: string;
 	name: string;
 	isDefault: boolean;
 	times: Record<number, BellTime>;
-};
+}
 
 // What a page needs to time its rows: the Bell Schedules, and which one each Class follows.
-export type Bell = {
+export interface Bell {
 	schedules: BellSchedule[];
 	classSchedules: Record<string, string>;
-};
+}
 
 // One row of a day. A Break or Lunch row stands for every Bell Schedule whose Break or Lunch has
 // these times, so a Break shared by the whole school is one row; `scheduleId` is the one a click
 // on the row takes, the default when it is among them. Every other row has no Bell Schedule.
-export type DayRow = {
+export interface DayRow {
 	position: number;
 	scheduleId: string | null;
 	scheduleIds: string[];
 	label: string;
 	times: BellTime | null;
-};
+}
 
 type TimedRow = Omit<DayRow, 'times'> & { times: BellTime };
 

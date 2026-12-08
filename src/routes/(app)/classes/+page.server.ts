@@ -11,6 +11,7 @@ import {
 	topicOptions
 } from '$lib/server/planner';
 import { assignLines, sequenceAnswer } from '$lib/sequence-text';
+import { text } from '$lib/form';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = () => {
@@ -42,7 +43,7 @@ export const actions: Actions = {
 	}),
 	createClass: formAction((data) => ({
 		class: createClass(db, {
-			label: String(data.get('label') ?? ''),
+			label: text(data, 'label'),
 			courseId: trimmed(data, 'courseId'),
 			scheduleId: trimmed(data, 'scheduleId') || undefined
 		})

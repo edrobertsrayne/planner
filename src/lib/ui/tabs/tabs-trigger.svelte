@@ -19,7 +19,9 @@
 	role="tab"
 	aria-selected={selected}
 	tabindex={selected ? 0 : -1}
-	onclick={() => ctx.select(value)}
+	onclick={() => {
+		ctx.select(value);
+	}}
 	class={cn('ui-tab', touchTarget, className)}
 >
 	{@render children?.()}

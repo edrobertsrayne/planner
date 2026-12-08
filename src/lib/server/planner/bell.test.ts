@@ -166,7 +166,9 @@ describe('Bell Schedules', () => {
 			const upper = createBellSchedule(db, { name: 'Upper', times: UPPER });
 
 			refused(
-				() => deleteBellSchedule(db, { id: lower.id }),
+				() => {
+					deleteBellSchedule(db, { id: lower.id });
+				},
 				'conflict',
 				'Make another Bell Schedule the default before deleting this one.'
 			);
@@ -184,7 +186,9 @@ describe('Bell Schedules', () => {
 			setClassSchedule(db, { id: classB.id, scheduleId: upper.id });
 
 			refused(
-				() => deleteBellSchedule(db, { id: upper.id }),
+				() => {
+					deleteBellSchedule(db, { id: upper.id });
+				},
 				'conflict',
 				'Upper cannot be deleted while 10C/Ph2 follows it.'
 			);
@@ -204,7 +208,9 @@ describe('Bell Schedules', () => {
 			});
 
 			refused(
-				() => deleteBellSchedule(db, { id: lower.id }),
+				() => {
+					deleteBellSchedule(db, { id: lower.id });
+				},
 				'conflict',
 				'Lower cannot be deleted while Canteen duty holds its Break or Lunch.'
 			);
@@ -315,12 +321,13 @@ describe('an Event at Break or Lunch', () => {
 		takeEventSlot(db, { eventId: yard.id, ...at, scheduleId: upper.id });
 
 		refused(
-			() =>
+			() => {
 				updateBellSchedule(db, {
 					id: upper.id,
 					name: 'Upper',
 					times: { ...UPPER, ...{ 9: LOWER[9], 4: LOWER[4] } }
-				}),
+				});
+			},
 			'conflict',
 			'Lunch would then be the same for two Bell Schedules, and Canteen duty and Yard duty both hold it on Week A Mon.'
 		);

@@ -19,7 +19,7 @@
 		title = (pending: PendingDelete) => `Delete "${pending.name}"?`,
 		submit
 	}: {
-		target: PendingDelete | null;
+		target?: PendingDelete | null;
 		title?: (pending: PendingDelete) => string;
 		submit?: SubmitFunction;
 	} = $props();

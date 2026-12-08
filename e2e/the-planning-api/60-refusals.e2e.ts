@@ -4,7 +4,7 @@ import {
 	jsonAs,
 	BEARER,
 	FIXTURE_CLASS_LABEL,
-	FIXTURE_COURSE,
+	fixtureCourseId,
 	isoDate,
 	resetTo,
 	runFixture
@@ -23,7 +23,9 @@ import {
 // never the framework's 500. The taught and placed Lesson refusals are here too (issue #441):
 // only the fixture can create the Session or the Placement they answer to.
 
-test.beforeAll(() => resetTo('standard'));
+test.beforeAll(() => {
+	resetTo('standard');
+});
 
 test.describe.serial('the refusals that protect the record', () => {
 	let page: Page;
@@ -49,10 +51,7 @@ test.describe.serial('the refusals that protect the record', () => {
 		token = await apiKey(browser);
 
 		// Records of this file's own: a Course with a Topic that holds a Lesson, and an empty Course.
-		const courses = await jsonAs<{ id: string; name: string }[]>(
-			await page.request.get('/api/courses', { headers: BEARER(token) })
-		);
-		ks3CourseId = courses.find((c: { name: string }) => c.name === FIXTURE_COURSE).id;
+		ks3CourseId = await fixtureCourseId(page.request, token);
 		courseId = await createdId(page.request, token, '/api/courses', { name: 'API Test Course' });
 		emptyCourseId = await createdId(page.request, token, '/api/courses', {
 			name: 'API Empty Course'

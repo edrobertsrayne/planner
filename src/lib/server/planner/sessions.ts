@@ -58,14 +58,15 @@ export function sessionDetail(
 	const cls = classDetail(db, occasion.classId);
 	if (!cls) return null;
 
-	const [row] = db
+	const row = db
 		.select({
 			id: schema.session.id,
 			lessonId: schema.session.lessonId
 		})
 		.from(schema.session)
 		.where(atOccasion(occasion))
-		.all();
+		.all()
+		.at(0);
 
 	let lesson: SessionDetail['lesson'] = null;
 	let ready: boolean | null = null;
@@ -75,7 +76,7 @@ export function sessionDetail(
 		const lessonRow = lessonDetail(db, row.lessonId);
 		if (lessonRow) {
 			lesson = lessonRow;
-			const [readyRow] = db
+			const readyRow = db
 				.select()
 				.from(schema.readiness)
 				.where(
@@ -84,11 +85,12 @@ export function sessionDetail(
 						eq(schema.readiness.classId, occasion.classId)
 					)
 				)
-				.all();
+				.all()
+				.at(0);
 			ready = readyRow !== undefined;
 			note = teachingNoteOf(db, occasion.classId, row.lessonId);
 
-			const [placementRow] = db
+			const placementRow = db
 				.select({ id: schema.placement.id })
 				.from(schema.placement)
 				.where(
@@ -97,7 +99,8 @@ export function sessionDetail(
 						eq(schema.placement.classId, occasion.classId)
 					)
 				)
-				.all();
+				.all()
+				.at(0);
 			placement = placementRow ?? null;
 		}
 	}
@@ -130,11 +133,12 @@ export function writeTeachingNote(
 	db: Db,
 	{ note, lessonId, ...occasion }: Occasion & { note: string | null; lessonId: string }
 ) {
-	const [row] = db
+	const row = db
 		.select({ lessonId: schema.session.lessonId })
 		.from(schema.session)
 		.where(atOccasion(occasion))
-		.all();
+		.all()
+		.at(0);
 	if (!row?.lessonId)
 		throw new Refused('invalid', 'An Open Slot has no Lesson to write a note on.');
 	if (lessonId !== row.lessonId)
@@ -152,11 +156,12 @@ export function recordContinuation(
 	db: Db,
 	{ today, ...occasion }: Occasion & { today: string }
 ): WriteReport {
-	const [existing] = db
+	const existing = db
 		.select({ id: schema.session.id })
 		.from(schema.session)
 		.where(atOccasion(occasion))
-		.all();
+		.all()
+		.at(0);
 	if (!existing)
 		throw new Refused(
 			'invalid',
@@ -185,22 +190,24 @@ export function removeContinuation(
 	db: Db,
 	{ today, ...occasion }: Occasion & { today: string }
 ): WriteReport {
-	const [existing] = db
+	const existing = db
 		.select({ id: schema.session.id })
 		.from(schema.session)
 		.where(atOccasion(occasion))
-		.all();
+		.all()
+		.at(0);
 	if (!existing)
 		throw new Refused(
 			'invalid',
 			`No Session on ${occasion.date} P${occasion.period} for this Class.`
 		);
-	const [row] = db
+	const row = db
 		.select({ id: schema.continuation.id })
 		.from(schema.continuation)
 		.where(eq(schema.continuation.sessionId, existing.id))
 		.limit(1)
-		.all();
+		.all()
+		.at(0);
 	if (!row)
 		throw new Refused(
 			'invalid',

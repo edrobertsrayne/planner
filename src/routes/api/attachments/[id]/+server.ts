@@ -4,7 +4,7 @@ import { attachmentsDir, deleteAttachment } from '$lib/server/planner';
 import type { RequestHandler } from './$types';
 
 // Downloads stay browser-only, at `/attachments/[id]`; the API can upload and remove.
-export const DELETE: RequestHandler = apiRoute(async (event) => {
+export const DELETE: RequestHandler = apiRoute((event) => {
 	const removed = deleteAttachment(db, event.params.id, attachmentsDir(DATABASE_URL));
 	if (!removed) notFound('Attachment not found.');
 

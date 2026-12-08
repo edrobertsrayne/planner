@@ -4,6 +4,7 @@
 	import { page } from '$app/state';
 	import { MediaQuery } from 'svelte/reactivity';
 	import TrashIcon from '@lucide/svelte/icons/trash-2';
+	import { asAtOptions as asAtOptionsOf } from '$lib/as-at';
 	import { dayRows } from '$lib/bell';
 	import { useBack } from '$lib/client/back.svelte';
 	import BackButton from '$lib/components/back-button.svelte';
@@ -48,20 +49,14 @@
 
 	// Named stops, as on the Class page: start of year, today, and every date this Event's own
 	// Slots start or stop holding.
-	const asAtOptions = $derived.by(() => {
-		const dates = [data.today, data.yearStart, data.on];
-		for (const s of data.datedSlots) dates.push(s.holdsFrom, s.holdsTo);
-		const unique = dates.filter((d, i): d is string => d !== null && dates.indexOf(d) === i);
-		return unique.sort().map((date) => ({
-			value: date,
-			label:
-				date === data.yearStart
-					? `Start of year — ${formatDate(date)}`
-					: date === data.today
-						? `Today — ${formatDate(date)}`
-						: formatDate(date)
-		}));
-	});
+	const asAtOptions = $derived(
+		asAtOptionsOf({
+			today: data.today,
+			yearStart: data.yearStart,
+			on: data.on,
+			dated: data.datedSlots
+		})
+	);
 
 	const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
 </script>

@@ -2,11 +2,7 @@
 // `{ error }` body, one thrown failure type for the door's own 4xx answers, and the readers that
 // check a request body's shape before the seam sees it.
 import { json } from '@sveltejs/kit';
-import { eq } from 'drizzle-orm';
-import type { SQLiteTable, SQLiteColumn } from 'drizzle-orm/sqlite-core';
-import { Refused, refusalStatus } from './planner/refused';
-import type { LessonChange } from './planner/lessons';
-import type { Db } from './planner/derive';
+import { Refused, refusalStatus, type LessonChange } from './planner';
 
 // A failure the route itself decided: a body field of the wrong type, or a record the URL names
 // that the database does not hold. It is thrown, not returned, so the route reads as one flow and
@@ -71,18 +67,6 @@ export async function readJson(request: Request): Promise<Record<string, unknown
 	const object = jsonObject(body);
 	if (!object) throw new ApiFailure(400, 'The body must be a JSON object.');
 	return object;
-}
-
-// Every route needs its target row to exist before it reads or writes further. A missing one is
-// the route's 404.
-export function requireExisting<T extends SQLiteTable & { id: SQLiteColumn }>(
-	db: Db,
-	table: T,
-	id: string,
-	notFoundMessage: string
-): void {
-	const [existing] = db.select({ id: table.id }).from(table).where(eq(table.id, id)).all();
-	if (!existing) notFound(notFoundMessage);
 }
 
 // The API door's one type check. The seam takes names, titles, labels, urls and statuses as

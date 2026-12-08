@@ -239,7 +239,9 @@
 				variant="ghost"
 				size="sm"
 				class="h-7 text-muted-foreground max-md:hidden {touchTarget}"
-				onclick={() => submitForm(clearCoverForm, { fields: { id: cover.id } })}
+				onclick={() => {
+					submitForm(clearCoverForm, { fields: { id: cover.id } });
+				}}
 				aria-label="Clear the Cover for {slot.classLabel}, P{slot.period}">Clear</Button
 			>
 		{:else}
@@ -329,7 +331,9 @@
 						variant="ghost"
 						size="sm"
 						class="h-7 row-control max-md:hidden {touchTarget}"
-						onclick={() => submitForm(unblockForm, { fields: { id: blocked.id } })}
+						onclick={() => {
+							submitForm(unblockForm, { fields: { id: blocked.id } });
+						}}
 						aria-label="Unblock {row.classLabel}, P{row.periodFrom}">Unblock</Button
 					>
 				{/if}
@@ -440,7 +444,9 @@
 						variant="ghost"
 						size="sm"
 						class="h-7 {touchTarget}"
-						onclick={() => submitForm(unblockDayForm, { fields: { date: item.date } })}
+						onclick={() => {
+							submitForm(unblockDayForm, { fields: { date: item.date } });
+						}}
 						aria-label="Unblock {formatWeekday(item.date)}">Unblock day</Button
 					>
 				{/if}
@@ -448,7 +454,7 @@
 			<!-- An Absence lists each Class and Period it takes, so its Cover is set from here. -->
 			{#if item.lines.length > 0}
 				<ul class="divide-y divide-border border-t bg-surface">
-					{#each item.lines as line (line.classId + line.period)}
+					{#each item.lines as line (`${line.classId}:${line.period}`)}
 						<li class="relative flex items-center gap-3 hatched pr-2 pl-4">
 							<span
 								class="w-14 shrink-0 text-[13px] font-semibold text-muted-foreground tabular-nums"
@@ -545,7 +551,9 @@
 						variant="ghost"
 						size="sm"
 						class="ml-auto h-7 gap-1 text-xs font-normal text-muted-foreground row-control {touchTarget}"
-						onclick={() => askToBlockDay(item.date)}
+						onclick={() => {
+							askToBlockDay(item.date);
+						}}
 						aria-label="Block {formatWeekday(item.date)}"
 					>
 						<BanIcon class="size-3.5" /> Block day

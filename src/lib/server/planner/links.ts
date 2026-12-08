@@ -20,7 +20,7 @@ export function linksOf(db: Db, owner: Owner) {
 // A PATCH reads the stored pair before merging the fields the body names. An unknown id returns
 // undefined, the door's 404.
 export function linkById(db: Db, id: string) {
-	const [row] = db.select().from(schema.link).where(eq(schema.link.id, id)).all();
+	const row = db.select().from(schema.link).where(eq(schema.link.id, id)).all().at(0);
 	return row && ownedRow(row);
 }
 
@@ -46,17 +46,18 @@ export function createLink(db: Db, input: Owner & { url: string; label: string }
 }
 
 export function updateLink(db: Db, { id, url, label }: { id: string; url: string; label: string }) {
-	const [row] = db
+	const row = db
 		.update(schema.link)
 		.set({ label: required(label, 'A Link needs a label.'), url: linkUrl(url) })
 		.where(eq(schema.link.id, id))
 		.returning()
-		.all();
+		.all()
+		.at(0);
 	return row && ownedRow(row);
 }
 
 export function deleteLink(db: Db, { id }: { id: string }) {
-	const [row] = db.delete(schema.link).where(eq(schema.link.id, id)).returning().all();
+	const row = db.delete(schema.link).where(eq(schema.link.id, id)).returning().all().at(0);
 	return row ?? null;
 }
 

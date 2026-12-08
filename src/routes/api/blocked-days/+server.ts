@@ -1,21 +1,13 @@
 import { json } from '@sveltejs/kit';
 import { today } from '$lib/date';
 import { db } from '$lib/server/db/client';
-import { blockedDay } from '$lib/server/db/schema';
 import { ApiFailure, apiRoute, readJson } from '$lib/server/api-helpers';
-import { blockDay } from '$lib/server/planner';
-import { asc, eq } from 'drizzle-orm';
+import { blockDay, blockedDayOn, listBlockedDays } from '$lib/server/planner';
 import type { RequestHandler } from './$types';
 
 // A Blocked Day is addressed by date, so the list carries no ids — the date is the address.
-export const GET: RequestHandler = apiRoute(async () => {
-	const rows = db
-		.select({ date: blockedDay.date, note: blockedDay.note, absent: blockedDay.absent })
-		.from(blockedDay)
-		.orderBy(asc(blockedDay.date))
-		.all();
-
-	return json({ blockedDays: rows });
+export const GET: RequestHandler = apiRoute(() => {
+	return json({ blockedDays: listBlockedDays(db) });
 });
 
 // `absent` marks the day as the teacher's own Absence (ADR-0030); left out, it is a closure.
@@ -41,10 +33,6 @@ export const POST: RequestHandler = apiRoute(async (event) => {
 		absent: data.absent,
 		today: today()
 	});
-	const [stored] = db
-		.select({ date: blockedDay.date, note: blockedDay.note, absent: blockedDay.absent })
-		.from(blockedDay)
-		.where(eq(blockedDay.date, data.date))
-		.all();
+	const stored = blockedDayOn(db, data.date);
 	return json({ blockedDay: stored, report }, { status: 201 });
 });

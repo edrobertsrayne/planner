@@ -15,7 +15,9 @@ import {
 // preview, saving through the Terms seam, Cancel, and the empty planner opening it by itself.
 // The standard state gives the mode a saved year to edit.
 
-test.beforeAll(() => resetTo('standard'));
+test.beforeAll(() => {
+	resetTo('standard');
+});
 
 const TERM_NAMES = ['Autumn 1', 'Autumn 2', 'Spring 1', 'Spring 2', 'Summer 1', 'Summer 2'];
 

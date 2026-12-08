@@ -12,13 +12,13 @@ const md = new MarkdownIt({ html: false, linkify: true, breaks: true, typographe
 
 // A plan links out to OneDrive and the like — the same new-tab treatment a Lesson Link gets in
 // the Session panel.
-const renderLinkOpen =
-	md.renderer.rules.link_open ??
-	((tokens, idx, options, _env, self) => self.renderToken(tokens, idx, options));
-md.renderer.rules.link_open = (tokens, idx, options, env, self) => {
+// markdown-it has no `link_open` rule of its own — its default is `renderToken`, which is what
+// this replaces — so rendering through `self` keeps the link markup exactly as before.
+// eslint-disable-next-line @typescript-eslint/max-params -- markdown-it fixes the renderer rule's signature.
+md.renderer.rules.link_open = (tokens, idx, options, _env, self) => {
 	tokens[idx].attrSet('target', '_blank');
 	tokens[idx].attrSet('rel', 'noopener noreferrer');
-	return renderLinkOpen(tokens, idx, options, env, self);
+	return self.renderToken(tokens, idx, options);
 };
 
 // Maths: the regexes are copied from @tiptap/extension-mathematics so the read-only view reads

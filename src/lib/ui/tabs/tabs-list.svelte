@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { cn } from '$lib/utils';
+	import { rovingTarget } from '../roving';
 
 	let {
 		variant = 'line',
@@ -14,16 +15,7 @@
 		const tabs = [...e.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]')];
 		const focused = document.activeElement;
 		const at = focused instanceof HTMLElement ? tabs.indexOf(focused) : -1;
-		const next =
-			e.key === 'ArrowRight'
-				? tabs[(at + 1) % tabs.length]
-				: e.key === 'ArrowLeft'
-					? tabs[(at - 1 + tabs.length) % tabs.length]
-					: e.key === 'Home'
-						? tabs[0]
-						: e.key === 'End'
-							? tabs[tabs.length - 1]
-							: null;
+		const next = rovingTarget(tabs, at, e.key, { next: 'ArrowRight', prev: 'ArrowLeft' });
 		if (!next) return;
 		e.preventDefault();
 		next.focus();

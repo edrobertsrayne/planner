@@ -13,7 +13,9 @@ function countSubmits() {
 		e.stopPropagation();
 	};
 	document.addEventListener('submit', listener, { capture: true });
-	onTestFinished(() => document.removeEventListener('submit', listener, { capture: true }));
+	onTestFinished(() => {
+		document.removeEventListener('submit', listener, { capture: true });
+	});
 	return count;
 }
 

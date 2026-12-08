@@ -353,11 +353,11 @@ describe('a scheduling write and its re-derivation commit together', () => {
 	// Arranges the write's input on the real handle, then answers the write itself — handed the
 	// handle whose re-derivation fails. `statement` names the Session write the fault is injected
 	// at, since a re-derivation inserts, updates or deletes depending on the input.
-	type Case = {
+	interface Case {
 		name: string;
 		statement?: 'insert' | 'update' | 'delete' | 'any';
 		prepare: (db: Db, fx: Fixture) => (failing: Db) => unknown;
-	};
+	}
 
 	const aSlotOf = (db: Db, classId: string) =>
 		db
@@ -372,7 +372,7 @@ describe('a scheduling write and its re-derivation commit together', () => {
 			.from(schema.session)
 			.all()
 			.filter((session) => session.classId === classId)
-			.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.period - b.period))[0];
+			.sort((a, b) => a.date.localeCompare(b.date) || a.period - b.period)[0];
 
 	// A Sequence long enough that its Sessions reach the dates the cases disrupt.
 	const withSequence = (db: Db, fx: Fixture, count = 5) => {

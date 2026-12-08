@@ -25,5 +25,13 @@ export class Refused extends Error {
 // `unconfirmed` — the write would go ahead on a second, confirmed request: 409. The form door
 // marks that answer `needsConfirm`; the API, which has no confirm, shows only the reason.
 export function refusalStatus(kind: RefusalKind): 400 | 404 | 409 {
-	return kind === 'conflict' || kind === 'unconfirmed' ? 409 : kind === 'missing' ? 404 : 400;
+	switch (kind) {
+		case 'invalid':
+			return 400;
+		case 'missing':
+			return 404;
+		case 'conflict':
+		case 'unconfirmed':
+			return 409;
+	}
 }

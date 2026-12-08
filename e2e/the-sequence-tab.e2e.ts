@@ -1,8 +1,8 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type CDPSession, type Page } from '@playwright/test';
 import {
 	jsonAs,
 	BEARER,
-	FIXTURE_COURSE,
+	fixtureCourseId,
 	isoDate,
 	login,
 	openPage,
@@ -11,6 +11,15 @@ import {
 	standingKey,
 	openSchedule
 } from './helpers.ts';
+
+// A CDP session's touch sender, so a drag can be driven the way a finger drives one.
+const touchOn =
+	(cdp: CDPSession) =>
+	(type: 'touchStart' | 'touchMove' | 'touchEnd', x = 0, y = 0) =>
+		cdp.send('Input.dispatchTouchEvent', {
+			type,
+			touchPoints: type === 'touchEnd' ? [] : [{ x, y }]
+		});
 
 // The Sequence tab, By week (the default) and List (`layout=list`). The 9C/Sc1 Class of the standard
 // state gets one Topic of 14 Lessons ("Move A" to "Move N"), assigned through Assign Topic.
@@ -101,10 +110,7 @@ test.describe.serial('moving Lessons in a Sequence by drag', () => {
 	test.beforeAll(async ({ browser }) => {
 		const page = await openPage(browser);
 		const token = await standingKey(page);
-		const courses = await jsonAs<{ id: string; name: string }[]>(
-			await page.request.get('/api/courses', { headers: BEARER(token) })
-		);
-		const courseId = courses.find((c: { name: string }) => c.name === FIXTURE_COURSE).id;
+		const courseId = await fixtureCourseId(page.request, token);
 		const topic = await jsonAs<{ id: string }>(
 			await page.request.post(`/api/courses/${courseId}/topics`, {
 				headers: BEARER(token),
@@ -172,11 +178,7 @@ test.describe.serial('moving Lessons in a Sequence by drag', () => {
 		await login(page);
 		await openSequence(page);
 		const cdp = await page.context().newCDPSession(page);
-		const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x = 0, y = 0) =>
-			cdp.send('Input.dispatchTouchEvent', {
-				type,
-				touchPoints: type === 'touchEnd' ? [] : [{ x, y }]
-			});
+		const touch = touchOn(cdp);
 
 		const start = await centreOf(page, titleOf('C'), true);
 		await touch('touchStart', start.x, start.y);
@@ -297,11 +299,7 @@ test.describe.serial('the By week layout', () => {
 		await login(page);
 		await openWeeks(page);
 		const cdp = await page.context().newCDPSession(page);
-		const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x = 0, y = 0) =>
-			cdp.send('Input.dispatchTouchEvent', {
-				type,
-				touchPoints: type === 'touchEnd' ? [] : [{ x, y }]
-			});
+		const touch = touchOn(cdp);
 
 		const grip = await cardOf(page, titleOf('C'))
 			.getByRole('button', { name: `Drag ${titleOf('C')}` })
@@ -638,10 +636,7 @@ test.describe.serial('the Assign Topic menu', () => {
 	test.beforeAll(async ({ browser }) => {
 		const page = await openPage(browser);
 		const token = await standingKey(page);
-		const courses = await jsonAs<{ id: string; name: string }[]>(
-			await page.request.get('/api/courses', { headers: BEARER(token) })
-		);
-		const courseId = courses.find((c: { name: string }) => c.name === FIXTURE_COURSE).id;
+		const courseId = await fixtureCourseId(page.request, token);
 		for (let n = 1; n <= 30; n++) {
 			const response = await page.request.post(`/api/courses/${courseId}/topics`, {
 				headers: BEARER(token),

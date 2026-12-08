@@ -5,7 +5,9 @@ import { jsonAs, BEARER, resetTo } from '../helpers.ts';
 // Covers the two Link endpoints over real HTTP (issue #159): creation at the end of the order,
 // the URL and scheme refusals, PATCH, and removal. Uses a Lesson of its own.
 
-test.beforeAll(() => resetTo('standard'));
+test.beforeAll(() => {
+	resetTo('standard');
+});
 
 test.describe.serial('the Link endpoints', () => {
 	let page: Page;

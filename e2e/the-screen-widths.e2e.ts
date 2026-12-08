@@ -9,7 +9,9 @@ import {
 	runFixture
 } from './helpers.ts';
 
-test.beforeAll(() => resetTo('standard'));
+test.beforeAll(() => {
+	resetTo('standard');
+});
 
 // Every screen fits the width at each size that writes: no screen scrolls sideways. One test per
 // size walks all the screens, so the check costs one login a size. The phone checks stay in each
@@ -59,7 +61,12 @@ const screens: [string, (page: Page) => Promise<void>][] = [
 			await expectLessonPage(page);
 		}
 	],
-	['the Session page', async (page) => void (await openSessionWithLesson(page))],
+	[
+		'the Session page',
+		async (page) => {
+			await openSessionWithLesson(page);
+		}
+	],
 	[
 		'Settings',
 		async (page) => {

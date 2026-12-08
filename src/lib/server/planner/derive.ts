@@ -297,7 +297,9 @@ export interface PlacementMoved {
 // What every scheduling write answers in one call: `placementsMoved` names each Placement whose
 // anchor a Blocked Day or Blocked Slot has pushed off, already named by Class and Lesson — the
 // describing lives inside `rederive` so no caller can forget it.
-export type WriteReport = { placementsMoved: PlacementMoved[] };
+export interface WriteReport {
+	placementsMoved: PlacementMoved[];
+}
 
 // A write that answers with more than its report (`{ lesson, ...WriteReport }`, `{ slot, ... }`)
 // hands the doors this one way to take the report out, so no door names the part.
@@ -337,8 +339,7 @@ export function lessonNames(db: Db, ids: readonly string[]): Map<string, LessonN
 // there would be indistinguishable from "nothing changed".
 function describePlacementsMoved(db: Db, result: ScheduleResult): PlacementMoved[] {
 	const moved = result.placementLandings.filter(
-		({ anchor, landing }) =>
-			landing === null || landing.date !== anchor.date || landing.period !== anchor.period
+		({ anchor, landing }) => landing?.date !== anchor.date || landing.period !== anchor.period
 	);
 	if (moved.length === 0) return [];
 

@@ -88,7 +88,7 @@ describe('the Event Timetable grid', () => {
 		const rows = screen
 			.getByRole('rowheader')
 			.elements()
-			.map((e) => e.textContent?.trim());
+			.map((e) => e.textContent.trim());
 		const week = ['Before school', 'P1', 'P2', 'P3', 'P4', 'P5', 'P6'];
 		expect(rows.slice(0, 7)).toEqual(week);
 		expect(rows.slice(7)).toEqual(['After school', ...week, 'After school']);

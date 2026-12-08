@@ -22,14 +22,18 @@ export function useBack(fallback: () => string): { readonly label: string; go: (
 	// arrival from elsewhere: after a reload or a pasted link there is still nothing behind the page.
 	let from = $state<string | null>(null);
 	afterNavigate((navigation) => {
-		if (navigation.from && navigation.to && navigation.from.route.id === navigation.to.route.id)
-			return;
-		from = navigation.from?.url.pathname ?? null;
+		const previous = navigation.from;
+		const next = navigation.to;
+		if (previous?.route.id === next?.route.id && previous) return;
+		from = previous?.url.pathname ?? null;
 	});
 	return {
 		get label() {
 			return `Back to ${screenName(from ?? fallback().split('?')[0])}`;
 		},
-		go: () => (from === null ? goto(fallback(), { replaceState: true }) : history.back())
+		go: () => {
+			if (from === null) void goto(fallback(), { replaceState: true });
+			else history.back();
+		}
 	};
 }

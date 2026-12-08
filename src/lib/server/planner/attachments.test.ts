@@ -409,11 +409,15 @@ describe('removing an Attachment', () => {
 		mkdirSync(atDir, { recursive: true });
 
 		// Already gone: the desired end state.
-		expect(() => removeAttachmentFiles(atDir, ['gone'])).not.toThrow();
+		expect(() => {
+			removeAttachmentFiles(atDir, ['gone']);
+		}).not.toThrow();
 
 		// A name that cannot be unlinked — a directory — is a real fault and must not be swallowed.
 		mkdirSync(join(atDir, 'stuck'));
-		expect(() => removeAttachmentFiles(atDir, ['stuck'])).toThrow(/directory/i);
+		expect(() => {
+			removeAttachmentFiles(atDir, ['stuck']);
+		}).toThrow(/directory/i);
 	});
 });
 

@@ -37,7 +37,9 @@ describe('the feedback button', () => {
 		await expect.element(page.getByRole('textbox', { name: 'Feedback' })).not.toBeInTheDocument();
 
 		const postCall = stub.mock.calls.find(([, init]) => init?.method === 'POST');
-		expect(JSON.parse(String(postCall?.[1]?.body))).toEqual({
+		const body = postCall?.[1]?.body;
+		if (typeof body !== 'string') throw new Error('expected a string request body');
+		expect(JSON.parse(body)).toEqual({
 			text: 'Too many clicks',
 			page: location.pathname
 		});

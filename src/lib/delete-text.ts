@@ -22,6 +22,12 @@ export const lessonDeleteText = (labels: string[]) => {
 // What deleting a Class loses (ADR-0022): everything it owns goes with it, taught Sessions
 // included, so the question says how much of the record that is. The Backup is the undo.
 // A Class's own note, Links and Attachments are named only when it has them (ADR-0032).
+// "a", "a and b", "a, b and c".
+function joinNames(names: readonly string[]): string {
+	if (names.length === 1) return names[0];
+	return `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+}
+
 export const classDeleteText = (
 	sessions: number,
 	taught: number,
@@ -29,13 +35,11 @@ export const classDeleteText = (
 	own: { note: boolean; links: number; attachments: number }
 ) => {
 	const owned = [
-		own.note && 'its Class note',
-		own.links > 0 && `its ${plural(own.links, 'Link')}`,
-		own.attachments > 0 && `its ${plural(own.attachments, 'Attachment')}`
-	].filter((part) => part !== false);
-	const also = owned.length
-		? ` So do ${owned.length > 1 ? `${owned.slice(0, -1).join(', ')} and ${owned.at(-1)}` : owned[0]}.`
-		: '';
+		own.note ? 'its Class note' : null,
+		own.links > 0 ? `its ${plural(own.links, 'Link')}` : null,
+		own.attachments > 0 ? `its ${plural(own.attachments, 'Attachment')}` : null
+	].filter((part): part is string => part !== null);
+	const also = owned.length ? ` So do ${joinNames(owned)}.` : '';
 	return `Its timetable, its ${plural(sessions, 'Session')}${
 		taught > 0 ? ` (${taught} taught)` : ''
 	} and its ${plural(notes, 'Teaching note')} go with it.${also}`;

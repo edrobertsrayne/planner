@@ -18,18 +18,18 @@ describe('MarkdownEditor', () => {
 describe('MarkdownEditor maths', () => {
 	test('renders inline maths from stored text', async () => {
 		const screen = await render(MarkdownEditor, { value: 'Speed $v = u + at$', label: 'Notes' });
-		await vi.waitFor(() =>
-			expect(screen.container.querySelector('[data-type="inline-math"] .katex')).not.toBeNull()
-		);
+		await vi.waitFor(() => {
+			expect(screen.container.querySelector('[data-type="inline-math"] .katex')).not.toBeNull();
+		});
 	});
 
 	test('renders block maths from stored text', async () => {
 		const screen = await render(MarkdownEditor, { value: '$$\nF = ma\n$$', label: 'Notes' });
-		await vi.waitFor(() =>
+		await vi.waitFor(() => {
 			expect(
 				screen.container.querySelector('[data-type="block-math"] .katex-display')
-			).not.toBeNull()
-		);
+			).not.toBeNull();
+		});
 	});
 
 	test('escapes typed dollars so they reload as text', async () => {
@@ -38,7 +38,9 @@ describe('MarkdownEditor maths', () => {
 		const box = screen.getByRole('textbox', { name: 'Notes' });
 		await userEvent.click(box);
 		await userEvent.type(box, '$5 and $10');
-		await vi.waitFor(() => expect(onchange.mock.calls.at(-1)?.[0]).toBe('\\$5 and \\$10'));
+		await vi.waitFor(() => {
+			expect(onchange.mock.calls.at(-1)?.[0]).toBe('\\$5 and \\$10');
+		});
 	});
 });
 
@@ -49,7 +51,9 @@ describe('MarkdownEditor formula prompts', () => {
 		const screen = await render(MarkdownEditor, { value: '', label: 'Notes', onchange });
 		await userEvent.click(screen.getByRole('textbox', { name: 'Notes' }));
 		await screen.getByRole('button', { name: 'Formula', exact: true }).click();
-		await vi.waitFor(() => expect(onchange.mock.calls.at(-1)?.[0]).toBe('$F = ma$'));
+		await vi.waitFor(() => {
+			expect(onchange.mock.calls.at(-1)?.[0]).toBe('$F = ma$');
+		});
 
 		prompt.mockReturnValue('');
 		const node = await vi.waitFor(() => {
@@ -58,9 +62,9 @@ describe('MarkdownEditor formula prompts', () => {
 			return n;
 		});
 		node.click();
-		await vi.waitFor(() =>
-			expect(screen.container.querySelector('[data-type="inline-math"]')).toBeNull()
-		);
+		await vi.waitFor(() => {
+			expect(screen.container.querySelector('[data-type="inline-math"]')).toBeNull();
+		});
 		prompt.mockRestore();
 	});
 });

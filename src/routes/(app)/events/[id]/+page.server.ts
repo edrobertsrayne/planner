@@ -18,6 +18,7 @@ import {
 	setEventSlotRoom,
 	toggleEventSlot
 } from '$lib/server/planner';
+import { text } from '$lib/form';
 import type { Actions, PageServerLoad } from './$types';
 
 // How far either side of today the Notes tab lists dates: a year back to read, a year ahead to
@@ -66,10 +67,7 @@ export const load: PageServerLoad = ({ params, url }) => {
 
 export const actions: Actions = {
 	renameEvent: formAction((data) => ({
-		event: found(
-			renameEvent(db, { id: trimmed(data, 'id'), name: String(data.get('name') ?? '') }),
-			'Event'
-		)
+		event: found(renameEvent(db, { id: trimmed(data, 'id'), name: text(data, 'name') }), 'Event')
 	})),
 
 	deleteEvent: formAction((data) => {
@@ -99,7 +97,7 @@ export const actions: Actions = {
 
 	setEventSlotRoom: formAction((data) => ({
 		slot: found(
-			setEventSlotRoom(db, { id: trimmed(data, 'id'), room: String(data.get('room') ?? '') }),
+			setEventSlotRoom(db, { id: trimmed(data, 'id'), room: text(data, 'room') }),
 			'Event Slot'
 		)
 	})),
@@ -108,7 +106,7 @@ export const actions: Actions = {
 		setEventNote(db, {
 			eventId: trimmed(data, 'eventId'),
 			date: trimmed(data, 'date'),
-			note: String(data.get('note') ?? '')
+			note: text(data, 'note')
 		});
 	})
 };

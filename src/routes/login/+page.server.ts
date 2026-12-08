@@ -2,14 +2,15 @@ import { fail, redirect } from '@sveltejs/kit';
 import { APIError } from 'better-auth/api';
 import { auth } from '$lib/server/auth';
 import { signInThrottle } from '$lib/server/login-throttle';
+import { text } from '$lib/form';
 import type { Actions } from './$types';
 import { safeRedirectTarget } from './safe-redirect';
 
 export const actions: Actions = {
 	default: async (event) => {
 		const data = await event.request.formData();
-		const email = String(data.get('email') ?? '');
-		const password = String(data.get('password') ?? '');
+		const email = text(data, 'email');
+		const password = text(data, 'password');
 
 		// Each attempt takes its turn and a locked one is refused before the password is tested, so
 		// neither a burst of guesses nor the lock itself can be used as a CPU lever (ADR-0011).

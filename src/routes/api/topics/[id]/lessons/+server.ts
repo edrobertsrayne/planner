@@ -4,7 +4,7 @@ import { apiRoute, lessonFields, notFound, readJson } from '$lib/server/api-help
 import { topicById, lessonsOf, createLesson } from '$lib/server/planner';
 import type { RequestHandler } from './$types';
 
-export const GET: RequestHandler = apiRoute(async (event) => {
+export const GET: RequestHandler = apiRoute((event) => {
 	// A missing Topic answers 404 rather than an empty list: the URL names the record.
 	if (!topicById(db, event.params.id)) notFound('Topic not found.');
 

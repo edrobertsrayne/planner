@@ -78,7 +78,7 @@ export function listClasses(db: Db) {
 }
 
 export function classDetail(db: Db, id: string) {
-	const [row] = db
+	const row = db
 		.select({
 			id: schema.classes.id,
 			label: schema.classes.label,
@@ -91,7 +91,8 @@ export function classDetail(db: Db, id: string) {
 		.from(schema.classes)
 		.innerJoin(schema.course, eq(schema.course.id, schema.classes.courseId))
 		.where(eq(schema.classes.id, id))
-		.all();
+		.all()
+		.at(0);
 	return row ?? null;
 }
 
@@ -138,8 +139,8 @@ export function classLanes(db: Db, { today }: { today: string }): ClassLane[] {
 		return {
 			cls,
 			result,
-			lastEntry: result.history[result.history.length - 1] ?? null,
-			nextEntry: result.scheduled[0] ?? null
+			lastEntry: result.history.at(-1) ?? null,
+			nextEntry: result.scheduled.at(0) ?? null
 		};
 	});
 
@@ -191,7 +192,7 @@ export function deleteClass(
 		confirmed = false
 	}: { id: string; today: string; dir: string; confirmed?: boolean }
 ): typeof schema.classes.$inferSelect | undefined {
-	const [row] = db.select().from(schema.classes).where(eq(schema.classes.id, id)).all();
+	const row = db.select().from(schema.classes).where(eq(schema.classes.id, id)).all().at(0);
 	if (!row) return undefined;
 
 	const dates = db

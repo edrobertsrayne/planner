@@ -58,13 +58,17 @@
 		<DragGrip
 			label={entry.title}
 			class="w-7 max-md:hidden"
-			onstart={(event: PointerEvent) => board.start(event, entry.lessonId)}
+			onstart={(event: PointerEvent) => {
+				board.start(event, entry.lessonId);
+			}}
 		/>
 	{/if}
 	<a
 		href={resolve(`/lessons/${entry.lessonId}?class=${classId}`)}
 		class="flex min-w-0 flex-1 flex-col gap-1 px-3 py-2 hover:bg-muted/40 max-md:min-h-16 max-md:justify-center max-md:px-4 max-md:py-2.5"
-		onclick={(event: MouseEvent) => board.tap(event, entry)}
+		onclick={(event: MouseEvent) => {
+			board.tap(event, entry);
+		}}
 	>
 		<span class="flex flex-wrap items-center gap-x-3 gap-y-1 md:items-baseline md:gap-y-0.5">
 			<span class="text-sm font-medium max-md:basis-full max-md:text-[15px]" data-title
@@ -108,7 +112,9 @@
 			type="button"
 			class="flex items-center px-3 text-muted-foreground hover:bg-muted/40 hover:text-foreground max-md:hidden"
 			aria-label={`Remove ${entry.title}`}
-			onclick={() => board.remove(entry)}
+			onclick={() => {
+				board.remove(entry);
+			}}
 		>
 			<XIcon class="size-4" aria-hidden="true" />
 		</button>

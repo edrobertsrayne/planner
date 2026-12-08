@@ -8,7 +8,9 @@ import { BEARER, resetTo } from '../helpers.ts';
 // Lesson GET's `attachments`, and removal from the row and the disk. Uses a Lesson of its own
 // and removes what it creates.
 
-test.beforeAll(() => resetTo('standard'));
+test.beforeAll(() => {
+	resetTo('standard');
+});
 
 test.describe.serial('the Attachment endpoints', () => {
 	let page: Page;

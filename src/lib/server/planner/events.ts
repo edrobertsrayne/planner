@@ -7,7 +7,7 @@ import * as schema from '../db/schema';
 import { inTransaction } from '../db';
 import type { Db } from './derive';
 import { equivalentSchedules } from './bell';
-import { inAnyTerm, slotHolds } from './engine';
+import { inAnyTerm, slotHolds, teachingDays } from './engine';
 import { loadCalendar } from './derive';
 import {
 	eventKind,
@@ -27,12 +27,13 @@ const MAX_DATE = '9999-12-31';
 
 export function renameEvent(db: Db, { id, name }: { id: string; name: string }) {
 	const clean = required(name, 'An Event needs a name.');
-	const [row] = db
+	const row = db
 		.update(schema.event)
 		.set({ name: clean })
 		.where(eq(schema.event.id, id))
 		.returning()
-		.all();
+		.all()
+		.at(0);
 	return row ?? null;
 }
 
@@ -43,7 +44,7 @@ export function deleteEvent(
 	db: Db,
 	{ id, confirmed = false }: { id: string; confirmed?: boolean }
 ) {
-	const [row] = db.select().from(schema.event).where(eq(schema.event.id, id)).all();
+	const row = db.select().from(schema.event).where(eq(schema.event.id, id)).all().at(0);
 	if (!row) return undefined;
 	if (!confirmed) {
 		const notes = db
@@ -85,7 +86,7 @@ export function listEvents(db: Db, { today }: { today: string }) {
 
 // One Event by id, or undefined: the Event page's 404.
 export function findEvent(db: Db, id: string) {
-	return db.select().from(schema.event).where(eq(schema.event.id, id)).all()[0];
+	return db.select().from(schema.event).where(eq(schema.event.id, id)).all().at(0);
 }
 
 // Every Event Slot an Event has ever held, for the dated ones its page lists.
@@ -231,7 +232,7 @@ export function clearEventSlot(
 	const day = slotDay(input.day);
 	const { position, scheduleId } = eventPlace(db, input.position, input.scheduleId ?? null);
 	const kin = equivalentSchedules(db, position, scheduleId);
-	const [held] = db
+	const held = db
 		.select()
 		.from(schema.eventSlot)
 		.where(
@@ -243,7 +244,7 @@ export function clearEventSlot(
 			)
 		)
 		.all()
-		.filter(
+		.find(
 			(s) => kin.includes(s.scheduleId) && overlaps({ holdsFrom: input.from, holdsTo: null }, s)
 		);
 	return held ? endEventSlot(db, held, input.from) : null;
@@ -292,16 +293,17 @@ export function toggleEventSlot(
 
 // Sets the Room an Event Slot is held in, or clears it when blank. Display only, as on a Slot.
 export function setEventSlotRoom(db: Db, { id, room }: { id: string; room: string }) {
-	const [row] = db
+	const row = db
 		.update(schema.eventSlot)
 		.set({ room: room.trim() || null })
 		.where(eq(schema.eventSlot.id, id))
 		.returning()
-		.all();
+		.all()
+		.at(0);
 	return row ?? null;
 }
 
-export type EventOccurrence = {
+export interface EventOccurrence {
 	date: string;
 	eventId: string;
 	name: string;
@@ -312,7 +314,7 @@ export type EventOccurrence = {
 	scheduleId: string | null;
 	room: string | null;
 	note: string | null;
-};
+}
 
 // Every date an Event occurs on between two dates inclusive, in calendar order, or every Event's
 // when none is named. This is the one definition of "occurs" (ADR-0029): the date is a weekday
@@ -351,26 +353,22 @@ export function eventOccurrences(
 	);
 
 	const out: EventOccurrence[] = [];
-	for (const week of cal.teachingWeeks) {
-		for (let day = 1; day <= 5; day++) {
-			const date = addDays(week.weekCommencing, day - 1);
-			if (date < from || date > to) continue;
-			if (!inAnyTerm(cal.terms, date) || blocked.has(date)) continue;
-			for (const slot of slots) {
-				if (slot.week !== week.letter || slot.day !== day || !slotHolds(slot, date)) continue;
-				out.push({
-					date,
-					eventId: slot.eventId,
-					name: slot.name,
-					kind: slot.kind,
-					week: slot.week,
-					day,
-					position: slot.position,
-					scheduleId: slot.scheduleId,
-					room: slot.room,
-					note: notes.get(`${slot.eventId}|${date}`) ?? null
-				});
-			}
+	for (const { date, week, day } of teachingDays(cal, { from, to })) {
+		if (!inAnyTerm(cal.terms, date) || blocked.has(date)) continue;
+		for (const slot of slots) {
+			if (slot.week !== week || slot.day !== day || !slotHolds(slot, date)) continue;
+			out.push({
+				date,
+				eventId: slot.eventId,
+				name: slot.name,
+				kind: slot.kind,
+				week: slot.week,
+				day,
+				position: slot.position,
+				scheduleId: slot.scheduleId,
+				room: slot.room,
+				note: notes.get(`${slot.eventId}|${date}`) ?? null
+			});
 		}
 	}
 	return out.sort((a, b) => a.date.localeCompare(b.date) || a.position - b.position);

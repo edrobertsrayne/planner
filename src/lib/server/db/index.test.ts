@@ -180,9 +180,9 @@ describe('runMigrations', () => {
 
 		const { client } = openDatabase(join(dir, 'broken.db'));
 
-		expect(() => runMigrations(client, migrationsFolder)).toThrow(
-			new RegExp(`Migration "${migrationName}" failed`)
-		);
+		expect(() => {
+			runMigrations(client, migrationsFolder);
+		}).toThrow(new RegExp(`Migration "${migrationName}" failed`));
 	});
 
 	test('a migration that rebuilds a parent table keeps its child rows', () => {
@@ -227,9 +227,9 @@ describe('runMigrations', () => {
 			"INSERT INTO topic (id, name, course_id) VALUES ('t1', 'Forces', 'no-such-course');"
 		);
 
-		expect(() => runMigrations(client, migrationsFolder)).toThrow(
-			new RegExp(`Migration "${migrationName}" failed`)
-		);
+		expect(() => {
+			runMigrations(client, migrationsFolder);
+		}).toThrow(new RegExp(`Migration "${migrationName}" failed`));
 
 		const count = (table: string) =>
 			client.prepare<[], { n: number }>(`SELECT count(*) AS n FROM ${table}`).get()?.n;

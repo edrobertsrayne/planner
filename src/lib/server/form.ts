@@ -2,10 +2,11 @@
 // refusal from the seam into a failure the page can show, and check that the row a URL or a form
 // names is there.
 import { fail } from '@sveltejs/kit';
-import { Refused, refusalStatus } from './planner/refused';
+import { text } from '$lib/form';
+import { Refused, refusalStatus } from './planner';
 
 export function trimmed(data: FormData, field: string): string {
-	return String(data.get(field) ?? '').trim();
+	return text(data, field).trim();
 }
 
 // A row the form or the URL names but the database does not hold is the door's 404, with the
@@ -34,9 +35,7 @@ export function refusal(error: unknown) {
 // One form action: read the form, call the seam, and answer a refusal with the one failure shape.
 // Every action in the app goes through here, so a seam that starts throwing somewhere new cannot
 // turn a refusal into a 500 just because that action forgot its own `try`.
-export function formAction<Output extends Record<string, unknown> | void>(
-	run: (data: FormData) => Output | Promise<Output>
-) {
+export function formAction<Output>(run: (data: FormData) => Output | Promise<Output>) {
 	return async ({ request }: { request: Request }) => {
 		try {
 			return await run(await request.formData());

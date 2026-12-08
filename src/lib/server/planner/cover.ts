@@ -32,7 +32,7 @@ export function setCover(
 		throw new Refused('invalid', `${date} is not an Absence for that Slot.`);
 	}
 
-	const [taken] = db
+	const taken = db
 		.select({ id: schema.cover.id })
 		.from(schema.cover)
 		.where(
@@ -42,7 +42,8 @@ export function setCover(
 				eq(schema.cover.slotId, slotId)
 			)
 		)
-		.all();
+		.all()
+		.at(0);
 	if (taken) throw new Refused('conflict', 'That Slot already has a Cover.');
 
 	return inTransaction(db.$client, () => {
@@ -102,7 +103,7 @@ export function dropEndedCovers(db: Db, date: string) {
 
 // Removes a Cover, leaving its Lesson standing as a Standalone Lesson. Null when there is none.
 export function clearCover(db: Db, { id }: { id: string }) {
-	const [row] = db.select().from(schema.cover).where(eq(schema.cover.id, id)).all();
+	const row = db.select().from(schema.cover).where(eq(schema.cover.id, id)).all().at(0);
 	if (!row) return null;
 
 	db.delete(schema.cover).where(eq(schema.cover.id, id)).run();
@@ -140,7 +141,7 @@ export function discardBlankCover(
 	db: Db,
 	{ coverId, dir, today }: { coverId: string; dir: string; today: string }
 ): boolean {
-	const [cover] = db.select().from(schema.cover).where(eq(schema.cover.id, coverId)).all();
+	const cover = db.select().from(schema.cover).where(eq(schema.cover.id, coverId)).all().at(0);
 	if (!cover) return false;
 
 	const [lesson] = db
@@ -163,7 +164,7 @@ export function discardBlankCover(
 
 // A Cover read for the Lesson editor's banner: which Class, date and Period it was set for.
 export function coverDetail(db: Db, id: string) {
-	const [row] = db
+	const row = db
 		.select({
 			id: schema.cover.id,
 			lessonId: schema.cover.lessonId,
@@ -175,6 +176,7 @@ export function coverDetail(db: Db, id: string) {
 		.innerJoin(schema.classes, eq(schema.classes.id, schema.cover.classId))
 		.innerJoin(schema.slot, eq(schema.slot.id, schema.cover.slotId))
 		.where(eq(schema.cover.id, id))
-		.all();
+		.all()
+		.at(0);
 	return row ?? null;
 }

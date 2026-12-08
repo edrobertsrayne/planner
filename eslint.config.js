@@ -7,6 +7,10 @@ import globals from 'globals';
 import ts from 'typescript-eslint';
 import vitest from '@vitest/eslint-plugin';
 import unicorn from 'eslint-plugin-unicorn';
+import sonarjs from 'eslint-plugin-sonarjs';
+import boundaries from 'eslint-plugin-boundaries';
+import { importX } from 'eslint-plugin-import-x';
+import { createTypeScriptImportResolver } from 'eslint-import-resolver-typescript';
 
 const gitignorePath = path.resolve(import.meta.dirname, '.gitignore');
 
@@ -14,6 +18,21 @@ export default defineConfig(
 	includeIgnoreFile(gitignorePath),
 	js.configs.recommended,
 	ts.configs.recommended,
+	// The full strict and stylistic type-checked sets, scoped to the files that have a program
+	// (set up by the type-aware block below). Playwright's config is outside every tsconfig, so
+	// the type-aware rules stay off there.
+	...ts.configs.strictTypeChecked.map((config) => ({
+		...config,
+		// Keep the preset's own file scope for eslint-recommended (core rules such as
+		// prefer-const misread Svelte's rune destructuring); widen only the base and rules.
+		files: config.files ?? ['**/*.{ts,tsx,mts,cts}', '**/*.svelte', '**/*.svelte.ts'],
+		ignores: ['playwright.config.ts']
+	})),
+	...ts.configs.stylisticTypeChecked.map((config) => ({
+		...config,
+		files: config.files ?? ['**/*.{ts,tsx,mts,cts}', '**/*.svelte', '**/*.svelte.ts'],
+		ignores: ['playwright.config.ts']
+	})),
 	svelte.configs.recommended,
 	prettier,
 	svelte.configs.prettier,
@@ -48,25 +67,187 @@ export default defineConfig(
 			'no-eval': 'error',
 			'no-promise-executor-return': 'error',
 			'unicorn/prefer-set-has': 'error',
-			'@typescript-eslint/only-throw-error': 'error',
-			'@typescript-eslint/unbound-method': 'error',
+			// Not in either preset.
 			'@typescript-eslint/consistent-type-imports': 'error',
-			'@typescript-eslint/no-confusing-non-null-assertion': 'error',
-			'@typescript-eslint/no-non-null-assertion': 'error',
-			'@typescript-eslint/no-unnecessary-type-assertion': 'error',
-			'@typescript-eslint/no-unsafe-argument': 'error',
-			'@typescript-eslint/no-unsafe-assignment': 'error',
-			'@typescript-eslint/no-unsafe-call': 'error',
-			'@typescript-eslint/no-unsafe-member-access': 'error',
-			'@typescript-eslint/no-unsafe-return': 'error',
 			'@typescript-eslint/no-unsafe-type-assertion': 'error',
+			'@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
+			// An empty query parameter (`?from=`, `?tag=`) means "not given": `||` is what says so, and
+			// `??` would keep the empty string. Strings stay `||`-able; everything else gets `??`.
+			'@typescript-eslint/prefer-nullish-coalescing': [
+				'error',
+				{ ignorePrimitives: { string: true } }
+			],
 			'@typescript-eslint/switch-exhaustiveness-check': [
 				'error',
 				{ allowDefaultCaseForExhaustiveSwitch: true, considerDefaultExhaustiveForUnions: true }
+			]
+		}
+	},
+	{
+		// Structure, everywhere the app is written: files and functions stay one idea long, branching
+		// stays shallow, and the sonarjs rules catch the copy-paste and dead branches a reader misses.
+		files: ['**/*.{ts,tsx,mts,cts}', '**/*.svelte', '**/*.svelte.ts'],
+		plugins: { sonarjs, unicorn },
+		rules: {
+			'max-lines': ['error', { max: 1000, skipBlankLines: true, skipComments: true }],
+			'max-depth': ['error', 4],
+			'no-lonely-if': 'error',
+			'no-else-return': ['error', { allowElseIf: false }],
+			'no-useless-return': 'error',
+			'@typescript-eslint/max-params': ['error', { max: 4 }],
+			'unicorn/no-array-reduce': 'error',
+			'sonarjs/cognitive-complexity': ['error', 15],
+			'sonarjs/no-identical-functions': 'error',
+			'sonarjs/no-duplicated-branches': 'error',
+			'sonarjs/no-all-duplicated-branches': 'error',
+			'sonarjs/no-collapsible-if': 'error',
+			'sonarjs/no-nested-conditional': 'error',
+			'sonarjs/no-redundant-jump': 'error',
+			'sonarjs/prefer-immediate-return': 'error',
+			'sonarjs/prefer-single-boolean-return': 'error',
+			'sonarjs/no-small-switch': 'error',
+			'sonarjs/no-inverted-boolean-check': 'error',
+			'sonarjs/no-useless-catch': 'error',
+			'sonarjs/no-identical-conditions': 'error',
+			'sonarjs/no-gratuitous-expressions': 'error',
+			'sonarjs/no-redundant-boolean': 'error'
+		}
+	},
+	{
+		// Production source only: a function is one screen long. Tests are left out because a
+		// `describe` block is long by design, not by sloppiness.
+		files: ['src/**/*.{ts,svelte}'],
+		ignores: ['**/*.test.ts', '**/*.svelte.test.ts', '**/*.test.svelte'],
+		rules: {
+			'max-lines-per-function': ['error', { max: 120, skipBlankLines: true, skipComments: true }]
+		}
+	},
+	{
+		// A value import cycle is a design fault, not a style one: it makes the load order decide the
+		// behaviour. Type-only cycles are ignored, because they vanish at compile time.
+		files: ['**/*.{ts,tsx,mts,cts}', '**/*.svelte', '**/*.svelte.ts'],
+		ignores: ['playwright.config.ts'],
+		plugins: { 'import-x': importX },
+		settings: {
+			// `extensions` is not cosmetic: without it no-cycle resolves no extensionless TS import and
+			// silently reports nothing.
+			'import-x/resolver-next': [
+				createTypeScriptImportResolver({ project: './tsconfig.json', alwaysTryTypes: true })
 			],
-			'@typescript-eslint/no-misused-promises': 'error',
-			'@typescript-eslint/no-floating-promises': 'error',
-			'@typescript-eslint/use-unknown-in-catch-callback-variable': 'error'
+			'import-x/extensions': ['.ts', '.tsx', '.mts', '.cts', '.js', '.svelte']
+		},
+		rules: {
+			'import-x/no-cycle': 'error',
+			'import-x/no-self-import': 'error'
+		}
+	},
+	{
+		// Layer boundaries (docs/architecture.md). The planner seam is the one entry to the schedule:
+		// routes name domain operations through its barrel and never reach into it or into Drizzle.
+		// scripts/ and e2e/ are out of scope on purpose: tooling may seed through seam internals.
+		files: ['src/**/*.{ts,svelte}'],
+		plugins: { boundaries },
+		settings: {
+			'import/resolver': {
+				typescript: { project: './tsconfig.json', alwaysTryTypes: true }
+			},
+			'boundaries/elements': [
+				{ type: 'planner', pattern: 'src/lib/server/planner', partialMatch: false },
+				{ type: 'db', pattern: 'src/lib/server/db', partialMatch: false },
+				{ type: 'backup', pattern: 'src/lib/server/backup', partialMatch: false },
+				{ type: 'server', pattern: 'src/lib/server', partialMatch: false },
+				{ type: 'client', pattern: 'src/lib/client', partialMatch: false },
+				{ type: 'ui', pattern: 'src/lib/ui', partialMatch: false },
+				{ type: 'components', pattern: 'src/lib/components', partialMatch: false },
+				{ type: 'shared', pattern: 'src/lib', partialMatch: false },
+				{ type: 'routes', pattern: 'src/routes', partialMatch: false },
+				{ type: 'app', pattern: 'src', partialMatch: false }
+			],
+			'boundaries/files': [{ pattern: 'src/**/*.css', category: 'style' }]
+		},
+		rules: {
+			'boundaries/dependencies': [
+				'error',
+				{
+					default: 'disallow',
+					checkAllOrigins: true,
+					policies: [
+						{ allow: { to: { module: { origin: ['external', 'core'] } } } },
+						{ allow: { to: { element: { type: 'shared' } } } },
+						{ allow: { to: { file: { categories: 'style' } } } },
+						{
+							from: { element: { type: 'ui' } },
+							disallow: {
+								to: {
+									element: {
+										types: ['components', 'client', 'routes', 'server', 'db', 'backup', 'planner']
+									}
+								}
+							}
+						},
+						{
+							from: { element: { types: ['client', 'components', 'routes'] } },
+							allow: { to: { element: { type: 'ui' } } }
+						},
+						{
+							from: { element: { types: ['components', 'routes'] } },
+							allow: { to: { element: { type: 'client' } } }
+						},
+						{
+							from: { element: { type: 'routes' } },
+							allow: { to: { element: { types: ['components', 'server', 'backup'] } } }
+						},
+						{
+							from: { element: { types: ['shared', 'client', 'components'] } },
+							allow: { to: { element: { type: 'planner', fileInternalPath: 'index.ts' } } },
+							dependency: { kind: 'type' }
+						},
+						{
+							from: { element: { types: ['routes', 'server', 'backup', 'app'] } },
+							allow: { to: { element: { type: 'planner', fileInternalPath: 'index.ts' } } }
+						},
+						{
+							from: { element: { types: ['planner', 'server', 'backup'] } },
+							allow: { to: { element: { type: 'db' } } }
+						},
+						{
+							from: { element: { type: 'routes' } },
+							allow: { to: { element: { type: 'db', fileInternalPath: 'client.ts' } } }
+						},
+						{
+							from: { element: { type: 'app' } },
+							allow: { to: { element: { type: 'server' } } }
+						},
+						{
+							from: { element: { type: 'routes' } },
+							disallow: { to: { module: { source: 'drizzle-orm' } } }
+						},
+						{
+							from: { element: { types: ['shared', 'ui', 'components', 'client'] } },
+							disallow: { to: { module: { source: 'drizzle-orm' } } }
+						}
+					]
+				}
+			]
+		}
+	},
+	{
+		// The engine is the pure scheduling function (docs/architecture.md): no I/O, no clock, no
+		// database. It may import $lib/date and nothing else from outside itself.
+		files: ['src/lib/server/planner/engine.ts'],
+		rules: {
+			'no-restricted-imports': [
+				'error',
+				{
+					patterns: [
+						{
+							regex: '^(?!\\$lib/date$)',
+							message:
+								'The engine is the pure scheduling function: no I/O, no clock, no Drizzle (docs/architecture.md). It may import $lib/date only.'
+						}
+					]
+				}
+			]
 		}
 	},
 	{
@@ -84,7 +265,11 @@ export default defineConfig(
 			'@typescript-eslint/no-unsafe-assignment': 'off',
 			'@typescript-eslint/no-unsafe-member-access': 'off',
 			'@typescript-eslint/only-throw-error': 'off',
-			'@typescript-eslint/unbound-method': 'off'
+			'@typescript-eslint/unbound-method': 'off',
+			// Mocks are routinely async for the sake of the signature they stand in for, and stubs
+			// routinely do nothing, so neither rule has a fault to find here.
+			'@typescript-eslint/require-await': 'off',
+			'@typescript-eslint/no-empty-function': 'off'
 		}
 	},
 	// svelte/no-navigation-without-resolve wants every internal link built with resolve(). It reads

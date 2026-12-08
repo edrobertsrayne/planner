@@ -1,12 +1,14 @@
 import { test, expect, type Page } from '@playwright/test';
 import { apiKey, createdId, keysOf } from './helpers.ts';
-import { jsonAs, BEARER, FIXTURE_COURSE, resetTo } from '../helpers.ts';
+import { jsonAs, BEARER, FIXTURE_COURSE, fixtureCourseId, resetTo } from '../helpers.ts';
 
 // Covers the two Topic endpoints over real HTTP (issue #159): the per-Course, case-insensitive
 // collision rule, the list's sort, the rename collision, and the courseId refusal. The routes
 // hang off a Course — a Topic is created under its Course.
 
-test.beforeAll(() => resetTo('standard'));
+test.beforeAll(() => {
+	resetTo('standard');
+});
 
 test.describe.serial('the Topic endpoints', () => {
 	let page: Page;
@@ -24,10 +26,7 @@ test.describe.serial('the Topic endpoints', () => {
 		token = await apiKey(browser);
 
 		// The standard state's Course, and two Courses of this file's own.
-		const courses = await jsonAs<{ id: string; name: string }[]>(
-			await page.request.get('/api/courses', { headers: BEARER(token) })
-		);
-		ks3CourseId = courses.find((c: { name: string }) => c.name === FIXTURE_COURSE).id;
+		ks3CourseId = await fixtureCourseId(page.request, token);
 		courseId = await createdId(page.request, token, '/api/courses', { name: 'API Test Course' });
 		emptyCourseId = await createdId(page.request, token, '/api/courses', {
 			name: 'API Empty Course'

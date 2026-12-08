@@ -15,6 +15,16 @@ import { isRealDate } from '$lib/date';
 import { Refused } from './refused';
 import type { TermInput } from '$lib/calendar/generate-teaching-weeks';
 
+// The six Terms as the setup surface and the API read them: in date order, because year position
+// is what names each one, and no ids — a Term is never addressed on its own.
+export function listTerms(db: Db): { opens: string; closes: string }[] {
+	return db
+		.select({ opens: schema.term.opens, closes: schema.term.closes })
+		.from(schema.term)
+		.orderBy(asc(schema.term.opens))
+		.all();
+}
+
 // Deletes the six Terms, inserts the new six, and re-derives every Class — in one transaction,
 // taken from `db.$client` like every other write on this seam. The re-derivation runs from the
 // Rewind boundary of the first Term that differs between the old and the new sets: Week letters
@@ -48,7 +58,7 @@ export function replaceTerms(
 	}
 
 	// Two Terms that touch have no break between them, so they are one Term and not two.
-	const sorted = [...terms].sort((a, b) => (a.opens < b.opens ? -1 : a.opens > b.opens ? 1 : 0));
+	const sorted = [...terms].sort((a, b) => a.opens.localeCompare(b.opens));
 	for (let i = 1; i < sorted.length; i++) {
 		if (sorted[i - 1].closes >= sorted[i].opens) {
 			throw new Refused(
@@ -58,16 +68,13 @@ export function replaceTerms(
 		}
 	}
 
-	const oldTerms = db
-		.select({ opens: schema.term.opens, closes: schema.term.closes })
-		.from(schema.term)
-		.orderBy(asc(schema.term.opens))
-		.all();
+	const oldTerms = listTerms(db);
 
 	// The first position at which the two ordered sets disagree, by opening date or closing date.
 	// An old set that ran out, or a new one that does, disagrees from that position.
 	const differs = (i: number) =>
-		oldTerms[i]?.opens !== sorted[i]?.opens || oldTerms[i]?.closes !== sorted[i]?.closes;
+		oldTerms.at(i)?.opens !== sorted.at(i)?.opens ||
+		oldTerms.at(i)?.closes !== sorted.at(i)?.closes;
 	const positions = Math.max(oldTerms.length, sorted.length);
 	let changedAt = 0;
 	while (changedAt < positions && !differs(changedAt)) changedAt++;
@@ -76,9 +83,9 @@ export function replaceTerms(
 	// The earlier of the two dates the first changed Term held and now holds: anything before it
 	// is untouched by this save.
 	const boundary = rewindBoundary(
-		[oldTerms[changedAt]?.opens, sorted[changedAt]?.opens]
+		[oldTerms.at(changedAt)?.opens, sorted.at(changedAt)?.opens]
 			.filter((opens): opens is string => opens !== undefined)
-			.reduce((a, b) => (b < a ? b : a)),
+			.sort((a, b) => a.localeCompare(b))[0],
 		today
 	);
 

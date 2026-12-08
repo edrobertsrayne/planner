@@ -12,19 +12,20 @@ import {
 	unblockDayAction,
 	unblockSlotAction
 } from '$lib/server/block-actions';
-import { asc } from 'drizzle-orm';
-import * as schema from '$lib/server/db/schema';
 import {
 	bellOf,
 	calendarWeek,
 	coverChoices,
 	createBellSchedule,
 	deleteBellSchedule,
+	listBlockedDays,
+	listTerms,
 	makeDefaultBellSchedule,
 	replaceTerms,
 	teachingWeeks,
 	updateBellSchedule
 } from '$lib/server/planner';
+import { text } from '$lib/form';
 import type { Actions, PageServerLoad } from './$types';
 
 // The ribbon shows the selected week and two Teaching Weeks either side (issue #293).
@@ -48,16 +49,8 @@ export const load: PageServerLoad = ({ url }) => {
 	// The setup mode edits the year in place: the six Terms as they stand, in date order so the
 	// rows read in year position, and every Blocked Day with its note — the whole-year list the
 	// mode shows, and what trims the preview's day counts.
-	const terms = db
-		.select({ opens: schema.term.opens, closes: schema.term.closes })
-		.from(schema.term)
-		.orderBy(asc(schema.term.opens))
-		.all();
-	const blockedDays = db
-		.select({ date: schema.blockedDay.date, note: schema.blockedDay.note })
-		.from(schema.blockedDay)
-		.orderBy(asc(schema.blockedDay.date))
-		.all();
+	const terms = listTerms(db);
+	const blockedDays = listBlockedDays(db);
 
 	return {
 		selected,
@@ -106,8 +99,8 @@ export const actions: Actions = {
 	// silence.
 	saveYear: formAction((data) => {
 		const terms = TERM_NAMES.map((_, i) => ({
-			opens: String(data.get(`opens-${i}`) ?? ''),
-			closes: String(data.get(`closes-${i}`) ?? '')
+			opens: text(data, `opens-${i}`),
+			closes: text(data, `closes-${i}`)
 		}));
 
 		return { report: replaceTerms(db, { terms, today: today() }), yearSaved: true };

@@ -1,12 +1,11 @@
 import { json } from '@sveltejs/kit';
 import { db } from '$lib/server/db/client';
-import { lesson } from '$lib/server/db/schema';
-import { apiRoute, readJson, requireExisting, stringField } from '$lib/server/api-helpers';
-import { linksOf, createLink } from '$lib/server/planner';
+import { apiRoute, notFound, readJson, stringField } from '$lib/server/api-helpers';
+import { createLink, lessonById, linksOf } from '$lib/server/planner';
 import type { RequestHandler } from './$types';
 
-export const GET: RequestHandler = apiRoute(async (event) => {
-	requireExisting(db, lesson, event.params.id, 'Lesson not found.');
+export const GET: RequestHandler = apiRoute((event) => {
+	if (!lessonById(db, event.params.id)) notFound('Lesson not found.');
 
 	return json(linksOf(db, { lessonId: event.params.id }));
 });

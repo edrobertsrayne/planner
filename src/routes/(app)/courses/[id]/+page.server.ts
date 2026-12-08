@@ -16,6 +16,7 @@ import {
 	tagsByLesson,
 	topicsOf
 } from '$lib/server/planner';
+import { text } from '$lib/form';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = ({ params, url }) => {
@@ -28,7 +29,7 @@ export const load: PageServerLoad = ({ params, url }) => {
 	// `topic` is the one the address names. `shown` is the one the Lessons panel holds from `xl`
 	// up, where the first Topic stands in when none is named.
 	const topic = topics.find((t) => t.id === url.searchParams.get('topic')) ?? null;
-	const shown = topic ?? topics[0] ?? null;
+	const shown = topic ?? topics.at(0) ?? null;
 	const lessons = shown ? lessonsOf(db, shown.id) : [];
 
 	return {
@@ -49,10 +50,7 @@ export const load: PageServerLoad = ({ params, url }) => {
 
 export const actions: Actions = {
 	renameCourse: formAction((data) => ({
-		course: found(
-			renameCourse(db, { id: trimmed(data, 'id'), name: String(data.get('name') ?? '') }),
-			'Course'
-		)
+		course: found(renameCourse(db, { id: trimmed(data, 'id'), name: text(data, 'name') }), 'Course')
 	})),
 
 	// An empty Course goes at once; one that still holds Topics throws `unconfirmed`, which the
@@ -70,15 +68,12 @@ export const actions: Actions = {
 	createTopic: formAction((data) => ({
 		topic: createTopic(db, {
 			courseId: trimmed(data, 'courseId'),
-			name: String(data.get('name') ?? '')
+			name: text(data, 'name')
 		})
 	})),
 
 	renameTopic: formAction((data) => ({
-		topic: found(
-			renameTopic(db, { id: trimmed(data, 'id'), name: String(data.get('name') ?? '') }),
-			'Topic'
-		)
+		topic: found(renameTopic(db, { id: trimmed(data, 'id'), name: text(data, 'name') }), 'Topic')
 	})),
 
 	moveTopic: formAction((data) => ({
@@ -101,7 +96,7 @@ export const actions: Actions = {
 	createLesson: formAction((data) => ({
 		lesson: createLesson(db, {
 			topicId: trimmed(data, 'topicId'),
-			title: String(data.get('title') ?? '')
+			title: text(data, 'title')
 		}).lesson
 	})),
 

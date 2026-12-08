@@ -6,7 +6,9 @@ import { jsonAs, BEARER, isoDate, resetTo } from '../helpers.ts';
 // the Rewind's report beside each write, the weekend and duplicate refusals, and removal
 // by date.
 
-test.beforeAll(() => resetTo('standard'));
+test.beforeAll(() => {
+	resetTo('standard');
+});
 
 test.describe.serial('the Blocked Day endpoints', () => {
 	let token = '';

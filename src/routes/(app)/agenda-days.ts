@@ -11,8 +11,8 @@ export interface AgendaDay<Row> {
 export function groupByDay<Row extends { date: string }>(rows: readonly Row[]): AgendaDay<Row>[] {
 	const days: AgendaDay<Row>[] = [];
 	for (const row of rows) {
-		const last = days[days.length - 1];
-		if (last && last.date === row.date) last.rows.push(row);
+		const last = days.at(-1);
+		if (last?.date === row.date) last.rows.push(row);
 		else days.push({ date: row.date, rows: [row] });
 	}
 	return days;
@@ -20,7 +20,9 @@ export function groupByDay<Row extends { date: string }>(rows: readonly Row[]): 
 
 // The Agenda's Tag filter (issue #280), applied to the rows the page already has. A Tag keeps only
 // the Lessons that carry it, by exact name, so Open Slots drop out; no Tag keeps every row.
-type TaggedRow = { lesson: { tags: readonly string[] } | null };
+interface TaggedRow {
+	lesson: { tags: readonly string[] } | null;
+}
 
 export function filterByTag<Row extends TaggedRow>(rows: readonly Row[], tag: string | null) {
 	return tag === null ? rows : rows.filter((row) => row.lesson?.tags.includes(tag));

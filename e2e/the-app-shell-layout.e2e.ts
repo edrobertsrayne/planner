@@ -1,7 +1,9 @@
 import { test, expect, devices } from '@playwright/test';
 import { expectNoHorizontalScroll, login, resetTo } from './helpers.ts';
 
-test.beforeAll(() => resetTo('standard'));
+test.beforeAll(() => {
+	resetTo('standard');
+});
 
 // The App shell: the sidebar at each size, the drawer on a phone, and the window as the only
 // scroller. Each screen's own layout is read by its own `*-layout` file.

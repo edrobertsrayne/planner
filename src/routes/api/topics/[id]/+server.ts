@@ -4,7 +4,7 @@ import { apiRoute, notFound, readJson, stringField } from '$lib/server/api-helpe
 import { topicById, renameTopic, deleteTopic } from '$lib/server/planner';
 import type { RequestHandler } from './$types';
 
-export const GET: RequestHandler = apiRoute(async (event) => {
+export const GET: RequestHandler = apiRoute((event) => {
 	const record = topicById(db, event.params.id) ?? notFound('Topic not found.');
 
 	return json({ id: record.id, name: record.name, courseId: record.courseId });
@@ -29,7 +29,7 @@ export const PATCH: RequestHandler = apiRoute(async (event) => {
 
 // A Topic with Lessons is an `unconfirmed` refusal, which the wrapper answers 409; an unknown id
 // is the route's own 404.
-export const DELETE: RequestHandler = apiRoute(async (event) => {
+export const DELETE: RequestHandler = apiRoute((event) => {
 	const result = deleteTopic(db, event.params.id);
 
 	if (!result) notFound('Topic not found.');

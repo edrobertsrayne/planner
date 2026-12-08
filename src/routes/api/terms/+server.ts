@@ -1,26 +1,19 @@
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import { db } from '$lib/server/db/client';
-import { term } from '$lib/server/db/schema';
 import { today } from '$lib/date';
 import { ApiFailure, apiRoute, readJson } from '$lib/server/api-helpers';
-import { replaceTerms } from '$lib/server/planner';
+import { listTerms, replaceTerms } from '$lib/server/planner';
 import { TERM_NAMES } from '$lib/calendar/generate-teaching-weeks';
-import { asc } from 'drizzle-orm';
 import type { RequestHandler } from './$types';
 
 // The GET shape: the six in date order, names derived from position, and no ids — a Term is
 // never addressed on its own, only replaced as one document.
 function termsInYearOrder() {
-	const rows = db
-		.select({ opens: term.opens, closes: term.closes })
-		.from(term)
-		.orderBy(asc(term.opens))
-		.all();
-	return rows.map((row, position) => ({ ...row, name: TERM_NAMES[position] }));
+	return listTerms(db).map((row, position) => ({ ...row, name: TERM_NAMES[position] }));
 }
 
-export const GET: RequestHandler = apiRoute(async () => {
+export const GET: RequestHandler = apiRoute(() => {
 	return json({ terms: termsInYearOrder() });
 });
 

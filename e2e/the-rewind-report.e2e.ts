@@ -3,7 +3,7 @@ import {
 	jsonAs,
 	BEARER,
 	FIXTURE_CLASS_LABEL,
-	FIXTURE_COURSE,
+	fixtureCourseId,
 	openPage,
 	resetTo,
 	standingKey,
@@ -16,7 +16,9 @@ import {
 // through the Sequence tab, notes the Session that the first Lesson of the second Topic fills,
 // and undoes all of it at the end.
 
-test.beforeAll(() => resetTo('standard'));
+test.beforeAll(() => {
+	resetTo('standard');
+});
 
 test.describe.serial('a Teaching note and the Sequence after a Lesson write', () => {
 	let page: Page;
@@ -74,10 +76,7 @@ test.describe.serial('a Teaching note and the Sequence after a Lesson write', ()
 		page = await openPage(browser);
 		token = await standingKey(page);
 
-		const courses = await jsonAs<{ id: string; name: string }[]>(
-			await page.request.get('/api/courses', { headers: BEARER(token) })
-		);
-		courseId = courses.find((c: { name: string }) => c.name === FIXTURE_COURSE).id;
+		courseId = await fixtureCourseId(page.request, token);
 		for (const [name, titles] of [
 			['Rewind A', ['A one']],
 			['Rewind B', ['B one', 'B two']]

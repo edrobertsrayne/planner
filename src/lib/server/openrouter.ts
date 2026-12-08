@@ -19,13 +19,9 @@ const CompletionBody = z.object({
 			})
 		)
 		.optional(),
-	usage: z
-		.object({
-			prompt_tokens: z.number().optional(),
-			completion_tokens: z.number().optional(),
-			total_tokens: z.number().optional()
-		})
-		.optional()
+	// Logged as the provider sends it, never checked: a usage shape the provider changes must not
+	// throw away a good title.
+	usage: z.unknown().optional()
 });
 
 /** OpenRouter chat-completions endpoint (server-side only). */
@@ -218,7 +214,7 @@ export async function liveStructuredTransport(
 		});
 	}
 
-	const [choice] = body.choices ?? [];
+	const choice = body.choices?.[0];
 	if (choice?.finish_reason === 'length') {
 		throw new StructuredModelError('The model response was cut off. Please try again.', {
 			code: MODEL_RETRYABLE_CODE,

@@ -1,6 +1,18 @@
 import { sql } from 'drizzle-orm';
 import { describe, expect, test } from 'vitest';
 import { makeLessons, makeTopic, refused, setUp, setUpAuthoring } from './fixtures';
+
+// A Lesson of a new Forces Topic, for the status cases and the editor cases below.
+function setUpLesson() {
+	const { db } = setUpAuthoring();
+	const course = createCourse(db, { name: 'Year 9 Physics' });
+	const topic = createTopic(db, { courseId: course.id, name: 'Forces' });
+	const { lesson } = createLesson(db, {
+		topicId: topic.id,
+		title: 'Newton I'
+	});
+	return { db, topic, lesson };
+}
 import {
 	assignTopic,
 	classSchedule,
@@ -140,17 +152,6 @@ describe('field rules', () => {
 });
 
 describe("a Lesson's planning status", () => {
-	function setUpLesson() {
-		const { db } = setUpAuthoring();
-		const course = createCourse(db, { name: 'Year 9 Physics' });
-		const topic = createTopic(db, { courseId: course.id, name: 'Forces' });
-		const { lesson } = createLesson(db, {
-			topicId: topic.id,
-			title: 'Newton I'
-		});
-		return { db, topic, lesson };
-	}
-
 	test('a new Lesson is Draft, and can be set to Planned and back', () => {
 		const { db, lesson } = setUpLesson();
 
@@ -350,17 +351,6 @@ describe('one Lesson edit', () => {
 });
 
 describe('the Lesson editor', () => {
-	function setUpLesson() {
-		const { db } = setUpAuthoring();
-		const course = createCourse(db, { name: 'Year 9 Physics' });
-		const topic = createTopic(db, { courseId: course.id, name: 'Forces' });
-		const { lesson } = createLesson(db, {
-			topicId: topic.id,
-			title: 'Newton I'
-		});
-		return { db, topic, lesson };
-	}
-
 	test('reads a Lesson back with its Links, in position order', () => {
 		const { db, lesson } = setUpLesson();
 

@@ -3,7 +3,9 @@ import { readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { EMAIL, MB, PASSWORD, expectToast, resetTo, signIn } from './helpers.ts';
 
-test.beforeAll(() => resetTo('standard'));
+test.beforeAll(() => {
+	resetTo('standard');
+});
 
 // Adds its own Topic and Lesson, so the Attachments section starts empty.
 
@@ -117,7 +119,7 @@ test.describe.serial('Attachments on Lessons', () => {
 		const response = await page.request.get(href!);
 		expect(response.headers()['content-type']).toBe('application/pdf');
 		expect(response.headers()['cache-control']).toBeUndefined();
-		expect(response.headers()['etag']).toBeUndefined();
+		expect(response.headers().etag).toBeUndefined();
 	});
 
 	test('a filename with accented characters downloads un-mangled', async () => {

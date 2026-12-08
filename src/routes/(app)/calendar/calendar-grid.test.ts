@@ -10,7 +10,7 @@ import {
 	toGrid
 } from './calendar-grid';
 
-type CellFields = {
+interface CellFields {
 	date: string;
 	past: boolean;
 	periodFrom: number;
@@ -20,7 +20,7 @@ type CellFields = {
 	tone: number;
 	room: string | null;
 	slotIds: string[];
-};
+}
 
 const FIELDS: CellFields = {
 	date: '2026-08-31',

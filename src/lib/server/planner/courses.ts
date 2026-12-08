@@ -25,13 +25,14 @@ function assertCourseNameAvailable(
 	db: Db,
 	{ name, exceptId }: { name: string; exceptId?: string }
 ) {
-	const [collision] = db
+	const collision = db
 		.select({ name: schema.course.name })
 		.from(schema.course)
 		.where(
 			and(sameName(schema.course.name, name), exceptId ? ne(schema.course.id, exceptId) : undefined)
 		)
-		.all();
+		.all()
+		.at(0);
 	if (collision) {
 		throw new Refused('conflict', `A Course called "${collision.name}" already exists.`);
 	}
@@ -49,7 +50,7 @@ function assertTopicNameAvailable(
 		exceptId
 	}: { courseId: string; courseName: string; name: string; exceptId?: string }
 ) {
-	const [collision] = db
+	const collision = db
 		.select({ name: schema.topic.name })
 		.from(schema.topic)
 		.where(
@@ -59,7 +60,8 @@ function assertTopicNameAvailable(
 				exceptId ? ne(schema.topic.id, exceptId) : undefined
 			)
 		)
-		.all();
+		.all()
+		.at(0);
 	if (collision) {
 		throw new Refused(
 			'conflict',
@@ -75,13 +77,11 @@ export function listCourses(db: Db) {
 // The one-record reads the API's `GET /:id` routes need, so no route runs a query of its own. An
 // id the URL names but the database does not hold returns undefined, the door's 404.
 export function courseById(db: Db, id: string) {
-	const [row] = db.select().from(schema.course).where(eq(schema.course.id, id)).all();
-	return row;
+	return db.select().from(schema.course).where(eq(schema.course.id, id)).all().at(0);
 }
 
 export function topicById(db: Db, id: string) {
-	const [row] = db.select().from(schema.topic).where(eq(schema.topic.id, id)).all();
-	return row;
+	return db.select().from(schema.topic).where(eq(schema.topic.id, id)).all().at(0);
 }
 
 // No particular order (ADR-0026): a Course is an unordered container of Topics.
@@ -171,13 +171,13 @@ export function createCourse(db: Db, { name }: { name: string }) {
 export function renameCourse(db: Db, { id, name }: { id: string; name: string }) {
 	const trimmed = required(name, 'A Course needs a name.');
 	assertCourseNameAvailable(db, { name: trimmed, exceptId: id });
-	const [row] = db
+	return db
 		.update(schema.course)
 		.set({ name: trimmed })
 		.where(eq(schema.course.id, id))
 		.returning()
-		.all();
-	return row;
+		.all()
+		.at(0);
 }
 
 // A Course with no Topics goes at once. A Course that still holds Topics asks first: its Topics go,
@@ -192,7 +192,7 @@ export function deleteCourse(
 	id: string,
 	{ confirmed = false }: { confirmed?: boolean } = {}
 ): typeof schema.course.$inferSelect | undefined {
-	const [course] = db.select().from(schema.course).where(eq(schema.course.id, id)).all();
+	const course = db.select().from(schema.course).where(eq(schema.course.id, id)).all().at(0);
 	if (!course) return undefined;
 
 	const classes = db
@@ -242,12 +242,13 @@ export function createTopic(db: Db, { courseId, name }: { courseId: string; name
 
 export function renameTopic(db: Db, { id, name }: { id: string; name: string }) {
 	// The Course is guaranteed by the foreign key, so it is joined rather than guarded.
-	const [existing] = db
+	const existing = db
 		.select({ courseId: schema.topic.courseId, courseName: schema.course.name })
 		.from(schema.topic)
 		.innerJoin(schema.course, eq(schema.course.id, schema.topic.courseId))
 		.where(eq(schema.topic.id, id))
-		.all();
+		.all()
+		.at(0);
 	if (!existing) return undefined;
 	const trimmed = required(name, 'A Topic needs a name.');
 	assertTopicNameAvailable(db, {
@@ -269,7 +270,7 @@ export function renameTopic(db: Db, { id, name }: { id: string; name: string }) 
 // Placements stay as they are, so nothing is re-derived (ADR-0026). An unknown Topic returns
 // undefined, the door's 404.
 export function moveTopicToCourse(db: Db, { id, courseId }: { id: string; courseId: string }) {
-	const [existing] = db.select().from(schema.topic).where(eq(schema.topic.id, id)).all();
+	const existing = db.select().from(schema.topic).where(eq(schema.topic.id, id)).all().at(0);
 	if (!existing) return undefined;
 	const target = requireRow(db, schema.course, courseId, 'Course not found.');
 	assertTopicNameAvailable(db, {
@@ -297,7 +298,7 @@ export function deleteTopic(
 	id: string,
 	{ confirmed = false }: { confirmed?: boolean } = {}
 ): typeof schema.topic.$inferSelect | undefined {
-	const [topic] = db.select().from(schema.topic).where(eq(schema.topic.id, id)).all();
+	const topic = db.select().from(schema.topic).where(eq(schema.topic.id, id)).all().at(0);
 	if (!topic) return undefined;
 
 	const lessons = lessonsOf(db, id);

@@ -7,6 +7,7 @@
 // page here either.
 export function safeRedirectTarget(target: string | null, origin: string) {
 	const url = URL.parse(target ?? '/', origin);
-	if (!url || url.origin !== origin || url.pathname.startsWith('//')) return '/';
+	if (!url) return '/';
+	if (url.origin !== origin || url.pathname.startsWith('//')) return '/';
 	return url.pathname + url.search + url.hash;
 }

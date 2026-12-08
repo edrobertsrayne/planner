@@ -7,7 +7,7 @@
 	import { Input } from '$lib/ui';
 	import { toast } from '$lib/ui/toast';
 
-	type RoomSlot = {
+	interface RoomSlot {
 		id: string;
 		eventId: string;
 		week: 'A' | 'B';
@@ -15,7 +15,7 @@
 		position: number;
 		scheduleId: string | null;
 		room: string | null;
-	};
+	}
 
 	let {
 		eventId,

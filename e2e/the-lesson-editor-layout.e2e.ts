@@ -1,7 +1,9 @@
 import { test, expect, devices } from '@playwright/test';
 import { expectNoHorizontalScroll, openLesson, openLessonFromCourses, resetTo } from './helpers.ts';
 
-test.beforeAll(() => resetTo('standard'));
+test.beforeAll(() => {
+	resetTo('standard');
+});
 
 // The Lesson editor at each size. Touch mode: Playwright's Chromium matches `(pointer: coarse)` as
 // soon as `hasTouch` is true; `isMobile` is not needed. Each describe sets its size and pointer
@@ -17,7 +19,9 @@ test.describe('the Lesson editor on a laptop', () => {
 		const original = await body.inputValue();
 		await plan.click();
 		await page.keyboard.insertText(Array.from({ length: 60 }, (_, i) => `Line ${i}`).join('\n'));
-		await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+		await page.evaluate(() => {
+			window.scrollTo(0, document.body.scrollHeight);
+		});
 		await expect(page.getByRole('button', { name: 'Bold' })).toBeInViewport();
 
 		// Leave the plan as it was for the tests that follow, and wait for the save before Back:

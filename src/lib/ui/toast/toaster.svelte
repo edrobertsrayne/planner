@@ -24,7 +24,13 @@
 					}}>{t.action.label}</button
 				>
 			{/if}
-			<button type="button" class="ui-toast-close" onclick={() => toasts.dismiss(t.id)}>
+			<button
+				type="button"
+				class="ui-toast-close"
+				onclick={() => {
+					toasts.dismiss(t.id);
+				}}
+			>
 				<XIcon aria-hidden="true" />
 				<span class="sr-only">Dismiss</span>
 			</button>

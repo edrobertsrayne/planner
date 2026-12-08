@@ -14,7 +14,9 @@
 	const ctx = getDialogContext();
 	const triggerProps = $derived({
 		type: 'button' as const,
-		onclick: () => ctx.setOpen(false),
+		onclick: () => {
+			ctx.setOpen(false);
+		},
 		...rest
 	});
 </script>

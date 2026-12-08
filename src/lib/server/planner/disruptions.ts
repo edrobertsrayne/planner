@@ -1,7 +1,7 @@
 // Disruptions: a Blocked Day and a Blocked Slot. Both are scheduling inputs that can be entered
 // after the fact, so both re-derive from `rewindBoundary` — the earlier of the date they concern
 // and today — rather than from today alone (ADR-0007).
-import { and, eq } from 'drizzle-orm';
+import { and, asc, eq } from 'drizzle-orm';
 import * as schema from '../db/schema';
 import { inTransaction } from '../db';
 import { rederive, rederiveAllClasses, rewindBoundary, type Db, type WriteReport } from './derive';
@@ -9,6 +9,34 @@ import { isRealDate, weekday } from '$lib/date';
 import { Refused } from './refused';
 import { required } from './fields';
 import { dropEndedCovers } from './cover';
+
+// The whole-year list the setup surface and the API read: every Blocked Day in date order, with
+// its note and whether it is the teacher's own Absence.
+export function listBlockedDays(db: Db) {
+	return db
+		.select({
+			date: schema.blockedDay.date,
+			note: schema.blockedDay.note,
+			absent: schema.blockedDay.absent
+		})
+		.from(schema.blockedDay)
+		.orderBy(asc(schema.blockedDay.date))
+		.all();
+}
+
+// The Blocked Day on one date, as the day's own door reads it back after writing it.
+export function blockedDayOn(db: Db, date: string) {
+	return db
+		.select({
+			date: schema.blockedDay.date,
+			note: schema.blockedDay.note,
+			absent: schema.blockedDay.absent
+		})
+		.from(schema.blockedDay)
+		.where(eq(schema.blockedDay.date, date))
+		.all()
+		.at(0);
+}
 
 // A Blocked Day removes every Slot on that date for every Class. A Placement this closure pushes
 // off its anchor is reported back through `placementsMoved` (ADR-0022).
@@ -35,11 +63,12 @@ export function blockDay(
 			`"${date}" falls on a weekend. A Blocked Day must be a Monday to Friday.`
 		);
 	}
-	const [existing] = db
+	const existing = db
 		.select({ id: schema.blockedDay.id })
 		.from(schema.blockedDay)
 		.where(eq(schema.blockedDay.date, date))
-		.all();
+		.all()
+		.at(0);
 	if (existing) {
 		throw new Refused('conflict', `"${date}" is already a Blocked Day.`);
 	}
@@ -48,7 +77,7 @@ export function blockDay(
 	// closure recorded with the Sessions still planned through it.
 	return inTransaction(db.$client, () => {
 		db.insert(schema.blockedDay)
-			.values({ date, note: note?.trim() || undefined, absent })
+			.values({ date, note: note?.trim() ? note.trim() : undefined, absent })
 			.run();
 		return rederiveAllClasses(db, rewindBoundary(date, today));
 	});
@@ -97,7 +126,7 @@ export function blockSlots(
 
 	return inTransaction(db.$client, () => {
 		for (const slotId of slotIds) {
-			const [existing] = db
+			const existing = db
 				.select({ id: schema.blockedSlot.id })
 				.from(schema.blockedSlot)
 				.where(
@@ -107,7 +136,8 @@ export function blockSlots(
 						eq(schema.blockedSlot.slotId, slotId)
 					)
 				)
-				.all();
+				.all()
+				.at(0);
 			if (existing) throw new Refused('conflict', 'That Slot is already a Blocked Slot.');
 		}
 		for (const slotId of slotIds) {
@@ -121,7 +151,12 @@ export function blockSlots(
 // closure is exactly as much of a Rewind as recording one was. A date addresses the day — a date
 // is unique where a title is not, so the id the table generates is not needed on the way out.
 export function unblockDay(db: Db, { date, today }: { date: string; today: string }) {
-	const [row] = db.select().from(schema.blockedDay).where(eq(schema.blockedDay.date, date)).all();
+	const row = db
+		.select()
+		.from(schema.blockedDay)
+		.where(eq(schema.blockedDay.date, date))
+		.all()
+		.at(0);
 	if (!row) return null;
 
 	return inTransaction(db.$client, () => {
@@ -133,7 +168,7 @@ export function unblockDay(db: Db, { date, today }: { date: string; today: strin
 
 // Removes a Blocked Slot and re-derives its one Class, the mirror of blockSlot.
 export function unblockSlot(db: Db, { id, today }: { id: string; today: string }) {
-	const [row] = db.select().from(schema.blockedSlot).where(eq(schema.blockedSlot.id, id)).all();
+	const row = db.select().from(schema.blockedSlot).where(eq(schema.blockedSlot.id, id)).all().at(0);
 	if (!row) return null;
 
 	return inTransaction(db.$client, () => {

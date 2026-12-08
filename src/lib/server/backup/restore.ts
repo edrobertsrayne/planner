@@ -103,7 +103,12 @@ async function unpack(
 			seen.add(name);
 
 			const fd = openSync(path, 'w');
-			return { write: (chunk) => void writeSync(fd, chunk), close: () => closeSync(fd) };
+			return {
+				write: (chunk) => void writeSync(fd, chunk),
+				close: () => {
+					closeSync(fd);
+				}
+			};
 		});
 	} catch (cause) {
 		if (cause instanceof BadArchive) throw new RestoreRefused(NOT_A_BACKUP);
@@ -234,7 +239,7 @@ function apply(
 		if (live.join('\n') !== staged.join('\n')) throw new RestoreRefused(NOT_A_BACKUP);
 
 		const liveAttachments = attachmentsDir(databaseUrl);
-		let attachmentsMoved = false;
+		const moved = { attachments: false };
 		const journalRow = client.prepare<[], { journal_mode: string }>('PRAGMA journal_mode').get();
 		if (!journalRow) throw new Error('PRAGMA journal_mode returned no row');
 		const journalMode = journalRow.journal_mode;
@@ -258,12 +263,12 @@ function apply(
 				}
 				rmSync(liveAttachments, { recursive: true, force: true });
 				renameSync(stagedAttachments, liveAttachments);
-				attachmentsMoved = true;
+				moved.attachments = true;
 			});
 		} catch (cause) {
 			// The transaction rolled back; the files that moved beside it belong to a Restore that
 			// did not land.
-			if (attachmentsMoved) rmSync(liveAttachments, { recursive: true, force: true });
+			if (moved.attachments) rmSync(liveAttachments, { recursive: true, force: true });
 			throw cause;
 		} finally {
 			try {

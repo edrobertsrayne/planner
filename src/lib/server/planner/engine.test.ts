@@ -3,6 +3,7 @@ import {
 	runsOf,
 	schedule,
 	schoolHolidays,
+	teachingDays,
 	termWindowEnd,
 	timetabledSlots,
 	type Calendar,
@@ -581,6 +582,44 @@ describe('schoolHolidays', () => {
 	test('before the first Term the holiday starts today', () => {
 		expect(schoolHolidays(AUTUMN, '2026-08-20', '2026-09-09')).toEqual([
 			{ starts: '2026-08-20', ends: '2026-09-02' }
+		]);
+	});
+});
+
+describe('teachingDays', () => {
+	const twoWeeks: Calendar = {
+		...calendarOf(),
+		teachingWeeks: [
+			{ weekCommencing: '2026-09-07', letter: 'A' },
+			{ weekCommencing: '2026-09-14', letter: 'B' }
+		]
+	};
+
+	test('yields every weekday of every Teaching Week, in order, with its week letter', () => {
+		const days = teachingDays(twoWeeks);
+		expect(days.map((day) => day.date)).toEqual([
+			'2026-09-07',
+			'2026-09-08',
+			'2026-09-09',
+			'2026-09-10',
+			'2026-09-11',
+			'2026-09-14',
+			'2026-09-15',
+			'2026-09-16',
+			'2026-09-17',
+			'2026-09-18'
+		]);
+		expect(days.map((day) => day.day)).toEqual([1, 2, 3, 4, 5, 1, 2, 3, 4, 5]);
+		expect(days.map((day) => day.week)).toEqual(['A', 'A', 'A', 'A', 'A', 'B', 'B', 'B', 'B', 'B']);
+	});
+
+	test('trims both ends to from and to', () => {
+		expect(teachingDays(twoWeeks, { from: '2026-09-09', to: '2026-09-15' })).toEqual([
+			{ date: '2026-09-09', week: 'A', day: 3 },
+			{ date: '2026-09-10', week: 'A', day: 4 },
+			{ date: '2026-09-11', week: 'A', day: 5 },
+			{ date: '2026-09-14', week: 'B', day: 1 },
+			{ date: '2026-09-15', week: 'B', day: 2 }
 		]);
 	});
 });

@@ -4,7 +4,7 @@ import { apiRoute, readJson, stringField } from '$lib/server/api-helpers';
 import { createCourse, listCourses } from '$lib/server/planner';
 import type { RequestHandler } from './$types';
 
-export const GET: RequestHandler = apiRoute(async () => {
+export const GET: RequestHandler = apiRoute(() => {
 	const courses = listCourses(db);
 
 	return json(courses.map((c) => ({ id: c.id, name: c.name })));

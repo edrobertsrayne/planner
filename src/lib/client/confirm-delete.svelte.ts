@@ -7,12 +7,12 @@ import type { ActionResult, SubmitFunction } from '@sveltejs/kit';
 import { failureReason } from './enhance';
 
 // What a pending delete shows, and the action its confirmed post goes to.
-export type PendingDelete = {
+export interface PendingDelete {
 	action: string;
 	id: string;
 	name: string;
 	description: string;
-};
+}
 
 // The first, unconfirmed post. `describe` names the row from the form that submitted it.
 //

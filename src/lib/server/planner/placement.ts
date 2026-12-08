@@ -104,7 +104,7 @@ export function movePlacement(
 	db: Db,
 	{ id, date, period, today }: Omit<Occasion, 'classId'> & { id: string; today: string }
 ) {
-	const [row] = db.select().from(schema.placement).where(eq(schema.placement.id, id)).all();
+	const row = db.select().from(schema.placement).where(eq(schema.placement.id, id)).all().at(0);
 	if (!row) throw new Refused('missing', 'No such Placement.');
 
 	const { history } = classSchedule(db, { classId: row.classId, today });
@@ -133,7 +133,7 @@ export function movePlacement(
 // re-derivation commit together, so a failed re-derivation leaves the Placement in place with the
 // marks it still owns.
 export function removePlacement(db: Db, { id, today }: { id: string; today: string }) {
-	const [row] = db.select().from(schema.placement).where(eq(schema.placement.id, id)).all();
+	const row = db.select().from(schema.placement).where(eq(schema.placement.id, id)).all().at(0);
 	if (!row) return null;
 
 	return inTransaction(db.$client, () => {

@@ -83,15 +83,23 @@
 	// Save year. A new one starts from the default's times, so a school with a split day edits
 	// only what differs, and the one made first becomes the default every Class follows.
 	type TimeFields = Record<number, BellTime>;
-	type ScheduleFields = { name: string; times: TimeFields };
+	interface ScheduleFields {
+		name: string;
+		times: TimeFields;
+	}
+
+	const timeAt = (
+		schedule: BellSchedule | null | undefined,
+		position: number
+	): BellTime | undefined => schedule?.times[position];
 
 	const timesOf = (schedule?: BellSchedule | null): TimeFields =>
 		Object.fromEntries(
 			TIMED_POSITIONS.map((position) => [
 				position,
 				{
-					starts: schedule?.times[position]?.starts ?? '',
-					ends: schedule?.times[position]?.ends ?? ''
+					starts: timeAt(schedule, position)?.starts ?? '',
+					ends: timeAt(schedule, position)?.ends ?? ''
 				}
 			])
 		);
@@ -111,7 +119,7 @@
 		typed[key] = event.currentTarget.value;
 	};
 	const forget = (id: string) => {
-		for (const key of Object.keys(typed)) if (key.startsWith(`${id}:`)) delete typed[key];
+		typed = Object.fromEntries(Object.entries(typed).filter(([key]) => !key.startsWith(`${id}:`)));
 	};
 
 	const NEW_SCHEDULE = 'new';
@@ -355,7 +363,7 @@
 											name={`starts-${position}`}
 											value={typedValue(
 												`${schedule.id}:starts-${position}`,
-												schedule.times[position]?.starts ?? ''
+												timeAt(schedule, position)?.starts ?? ''
 											)}
 											oninput={remember(`${schedule.id}:starts-${position}`)}
 											aria-label={`${schedule.name} ${label} start`}
@@ -368,7 +376,7 @@
 											name={`ends-${position}`}
 											value={typedValue(
 												`${schedule.id}:ends-${position}`,
-												schedule.times[position]?.ends ?? ''
+												timeAt(schedule, position)?.ends ?? ''
 											)}
 											oninput={remember(`${schedule.id}:ends-${position}`)}
 											aria-label={`${schedule.name} ${label} end`}

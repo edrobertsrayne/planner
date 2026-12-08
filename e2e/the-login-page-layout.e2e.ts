@@ -1,7 +1,9 @@
 import { test, expect, devices, type Page } from '@playwright/test';
 import { expectBox44, expectNoHorizontalScroll, resetTo } from './helpers.ts';
 
-test.beforeAll(() => resetTo('standard'));
+test.beforeAll(() => {
+	resetTo('standard');
+});
 
 // Login leaves the app shell, so this file only reads the page: it signs nobody in. Setup's own
 // layouts run in setup-wizard.e2e.ts, where the wizard can still create the user.

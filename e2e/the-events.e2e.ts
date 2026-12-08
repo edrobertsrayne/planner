@@ -1,7 +1,9 @@
 import { test, expect } from '@playwright/test';
 import { login, resetTo, runFixture } from './helpers.ts';
 
-test.beforeAll(() => resetTo('standard'));
+test.beforeAll(() => {
+	resetTo('standard');
+});
 
 // An Event is a recurring commitment that is not a lesson (ADR-0029). It holds a position no Class
 // holds, so Before school is used here: only an Event can take it, whatever the fixture timetables.

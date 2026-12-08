@@ -17,15 +17,15 @@
 	// `pick` null is closed, a picked Slot is open. The page owns the pick; writing it null
 	// here closes the dialog through its binding, and the dialog hands focus back to where the
 	// dialog found it — the day's menu trigger.
-	let { pick = $bindable(null) }: { pick: Pick | null } = $props();
+	let { pick = $bindable(null) }: { pick?: Pick | null } = $props();
 
-	const label = $derived(
-		pick
-			? `Block ${pick.classLabel}, P${pick.period}${
-					pick.periodTo && pick.periodTo !== pick.period ? `–P${pick.periodTo}` : ''
-				}`
-			: ''
-	);
+	// P4, or P5–P6 for a double.
+	function periods(pick: Pick): string {
+		if (!pick.periodTo || pick.periodTo === pick.period) return `P${pick.period}`;
+		return `P${pick.period}–P${pick.periodTo}`;
+	}
+
+	const label = $derived(pick ? `Block ${pick.classLabel}, ${periods(pick)}` : '');
 
 	// The server's refusal — a note of spaces only passes the browser's required check but not
 	// the seam's — is named under the field, kept with the pick it answers: a new pick is a new
@@ -69,7 +69,7 @@
 			{/if}
 			<Input name="note" aria-label={label} required placeholder="Why (required)" />
 			<AbsentField hint="Leave it off for a trip, a fire drill or an assembly." />
-			{#if pick && pick.lessonTitle !== undefined}
+			{#if pick?.lessonTitle !== undefined}
 				<p class="mt-2 text-xs text-muted-foreground">
 					{#if pick.lessonTitle}
 						“{pick.lessonTitle}” moves to this Class's next Available Slot, and every Lesson after

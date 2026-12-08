@@ -9,7 +9,9 @@ const PASSWORD = 'a-very-long-password';
 // The real endpoint, not `auth.api`: the rule being tested is enforced by the route, so the route
 // is what the test calls. `auth.handler` needs no server and no request context of its own.
 function post(path: string, body: unknown, cookie?: string) {
-	const origin = env.BETTER_AUTH_URL ?? '';
+	// `||`: a checkout with no `.env` types the variable `string | undefined`, and an empty origin
+	// would fail `HeadersInit`. An empty value means "not given", here as everywhere.
+	const origin = env.BETTER_AUTH_URL || '';
 	return auth.handler(
 		new Request(`${origin}${path}`, {
 			method: 'POST',
@@ -47,24 +49,26 @@ async function signInCookie(email: string) {
 
 describe('assertOriginMatchesAuthUrl', () => {
 	test('refuses to start when ORIGIN and BETTER_AUTH_URL disagree, naming both', () => {
-		expect(() =>
-			assertOriginMatchesAuthUrl('https://planner.greensroad.uk', 'http://localhost:5173')
-		).toThrow(
+		expect(() => {
+			assertOriginMatchesAuthUrl('https://planner.greensroad.uk', 'http://localhost:5173');
+		}).toThrow(
 			/ORIGIN.*https:\/\/planner\.greensroad\.uk.*BETTER_AUTH_URL.*http:\/\/localhost:5173/s
 		);
 	});
 
 	test('starts normally when they match', () => {
-		expect(() =>
-			assertOriginMatchesAuthUrl('http://localhost:5173', 'http://localhost:5173')
-		).not.toThrow();
+		expect(() => {
+			assertOriginMatchesAuthUrl('http://localhost:5173', 'http://localhost:5173');
+		}).not.toThrow();
 	});
 
 	test('refuses to start when either is unset', () => {
-		expect(() => assertOriginMatchesAuthUrl(undefined, 'http://localhost:5173')).toThrow(/ORIGIN/);
-		expect(() => assertOriginMatchesAuthUrl('http://localhost:5173', undefined)).toThrow(
-			/BETTER_AUTH_URL/
-		);
+		expect(() => {
+			assertOriginMatchesAuthUrl(undefined, 'http://localhost:5173');
+		}).toThrow(/ORIGIN/);
+		expect(() => {
+			assertOriginMatchesAuthUrl('http://localhost:5173', undefined);
+		}).toThrow(/BETTER_AUTH_URL/);
 	});
 });
 

@@ -18,7 +18,9 @@ import {
 // Reads 9C/Sc1 from the standard state: it has no Topic, so its Tuesday P3 Slot in every week is an Open Slot.
 // The last test reads 9B/Sc1's next Session instead — a Topic Lesson — and leaves the Teaching
 // note it types there.
-test.beforeAll(() => resetTo('standard'));
+test.beforeAll(() => {
+	resetTo('standard');
+});
 
 // The next Tuesday on or after `iso` — 9C/Sc1's one weekly Slot, in every Teaching Week letter.
 function nextTuesday(iso: string): string {

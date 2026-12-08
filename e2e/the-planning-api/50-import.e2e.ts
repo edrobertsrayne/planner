@@ -7,7 +7,9 @@ import { jsonAs, BEARER, resetTo } from '../helpers.ts';
 // nothing behind, and the door's own type checks. Brings its own Course and Topic, so it leans
 // on no other file in the directory.
 
-test.beforeAll(() => resetTo('standard'));
+test.beforeAll(() => {
+	resetTo('standard');
+});
 
 test.describe.serial('the Topic import', () => {
 	let token = '';

@@ -30,7 +30,8 @@ import {
 	createTopic,
 	replaceTerms,
 	takeEventSlot,
-	writeTeachingNote
+	writeTeachingNote,
+	type Db
 } from '../src/lib/server/planner/index.ts';
 import { today } from '../src/lib/date.ts';
 import { EMAIL, PASSWORD } from '../e2e/helpers.ts';
@@ -52,44 +53,39 @@ function seed(path: string | undefined) {
 	const physics = createCourse(db, { name: 'Year 11 Physics' });
 	const electricity = createTopic(db, { courseId: physics.id, name: 'Electricity' });
 
-	for (const [topicId, lessons] of [
-		[forces.id, FORCES],
-		[reactions.id, REACTIONS],
-		[electricity.id, ELECTRICITY]
-	] as const) {
-		for (const { links, ...lesson } of lessons) {
-			const created = createLesson(db, { topicId, ...lesson, status: 'planned' });
-			for (const link of links ?? []) createLink(db, { lessonId: created.lesson.id, ...link });
-		}
-	}
+	writeLessons(db, forces.id, FORCES);
+	writeLessons(db, reactions.id, REACTIONS);
+	writeLessons(db, electricity.id, ELECTRICITY);
 
-	// The same shape as the unit fixture: a Thursday double, and Periods across both Weeks.
-	const classes = [
-		{ label: '9B/Sc1', courseId: science.id, topics: [forces.id, reactions.id] },
-		{ label: '9C/Sc2', courseId: science.id, topics: [forces.id] },
-		{ label: '11A/Ph1', courseId: physics.id, topics: [electricity.id] }
-	];
-	const slots: Record<string, Array<['A' | 'B', number, number]>> = {
-		'9B/Sc1': [
-			['A', 1, 3],
-			['A', 3, 1],
-			['A', 4, 5],
-			['A', 4, 6],
-			['B', 2, 2],
-			['B', 5, 4]
-		],
-		'9C/Sc2': [
-			['A', 2, 1],
-			['B', 1, 4],
-			['B', 4, 2]
-		],
-		'11A/Ph1': [
-			['A', 5, 2],
-			['B', 3, 3],
-			['B', 3, 4]
-		]
-	};
-	// The split day of ADR-0033: Years 9–10 lunch after P3, Years 11–13 after P4, one shared Break.
+	const bells = createBells(db);
+	const classes = createClasses(db, {
+		since,
+		science: science.id,
+		physics: physics.id,
+		forces: forces.id,
+		reactions: reactions.id,
+		electricity: electricity.id,
+		juniors: bells.juniors.id,
+		seniors: bells.seniors.id
+	});
+	createDuties(db, bells.juniors.id);
+	seedTeachingNote(db, classes, now);
+
+	client.close();
+	console.log(
+		`Seeded ${path}. Start the server, then run: npx tsx scripts/demo-db.ts user <origin>`
+	);
+}
+
+function writeLessons(db: Db, topicId: string, lessons: readonly DemoLesson[]) {
+	for (const { links, ...lesson } of lessons) {
+		const created = createLesson(db, { topicId, ...lesson, status: 'planned' });
+		for (const link of links ?? []) createLink(db, { lessonId: created.lesson.id, ...link });
+	}
+}
+
+// The split day of ADR-0033: Years 9–10 lunch after P3, Years 11–13 after P4, one shared Break.
+function createBells(db: Db) {
 	const lower = {
 		1: { starts: '08:50', ends: '09:50' },
 		2: { starts: '09:50', ends: '10:50' },
@@ -109,26 +105,73 @@ function seed(path: string | undefined) {
 			9: { starts: '13:10', ends: '13:40' }
 		}
 	});
+	return { juniors, seniors };
+}
+
+// One year of ids the Timetable and the duties below need: the Courses and Topics the demo Classes
+// draw on, and the two Bell Schedules they follow.
+interface DemoYear {
+	since: string;
+	science: string;
+	physics: string;
+	forces: string;
+	reactions: string;
+	electricity: string;
+	juniors: string;
+	seniors: string;
+}
+
+// The same shape as the unit fixture: a Thursday double, and Periods across both Weeks. Returns
+// the created Classes by label, for the Teaching note below.
+function createClasses(db: Db, year: DemoYear): Map<string, string> {
+	const classes = [
+		{ label: '9B/Sc1', courseId: year.science, topics: [year.forces, year.reactions] },
+		{ label: '9C/Sc2', courseId: year.science, topics: [year.forces] },
+		{ label: '11A/Ph1', courseId: year.physics, topics: [year.electricity] }
+	];
+	const slots: Record<string, ['A' | 'B', number, number][]> = {
+		'9B/Sc1': [
+			['A', 1, 3],
+			['A', 3, 1],
+			['A', 4, 5],
+			['A', 4, 6],
+			['B', 2, 2],
+			['B', 5, 4]
+		],
+		'9C/Sc2': [
+			['A', 2, 1],
+			['B', 1, 4],
+			['B', 4, 2]
+		],
+		'11A/Ph1': [
+			['A', 5, 2],
+			['B', 3, 3],
+			['B', 3, 4]
+		]
+	};
 
 	const created = new Map<string, string>();
 	for (const { label, courseId, topics } of classes) {
-		const scheduleId = label.startsWith('11') ? seniors.id : juniors.id;
+		const scheduleId = label.startsWith('11') ? year.seniors : year.juniors;
 		const cls = createClass(db, { label, courseId, scheduleId });
 		created.set(label, cls.id);
 		for (const [week, day, period] of slots[label]) {
 			addSlot(db, { classId: cls.id, week, day, period });
 		}
-		for (const topicId of topics) assignTopic(db, { classId: cls.id, topicId, today: since });
+		for (const topicId of topics) assignTopic(db, { classId: cls.id, topicId, today: year.since });
 	}
+	return created;
+}
 
-	// Duties at Break and at the Years 9–10 Lunch.
+// Duties at Break and at the Years 9–10 Lunch.
+function createDuties(db: Db, juniorsId: string) {
 	const canteen = createEvent(db, { name: 'Canteen duty', kind: 'duty' });
 	takeEventSlot(db, {
 		eventId: canteen.id,
 		week: 'A',
 		day: 2,
 		position: 9,
-		scheduleId: juniors.id,
+		scheduleId: juniorsId,
 		from: null
 	});
 	const yard = createEvent(db, { name: 'Yard duty', kind: 'duty' });
@@ -138,21 +181,24 @@ function seed(path: string | undefined) {
 			week,
 			day: 4,
 			position: 8,
-			scheduleId: juniors.id,
+			scheduleId: juniorsId,
 			from: null
 		});
 	}
+}
 
-	// One Teaching note on the last taught Session, for the Session page and the Class page "Last taught".
-	const classId = created.get('9B/Sc1');
+// One Teaching note on the last taught Session, for the Session page and the Class page "Last taught".
+function seedTeachingNote(db: Db, classes: Map<string, string>, now: string) {
+	const classId = classes.get('9B/Sc1');
 	if (classId === undefined) throw new Error('The demo seed did not create 9B/Sc1');
-	const [last] = db
+	const last = db
 		.select()
 		.from(schema.session)
 		.where(and(eq(schema.session.classId, classId), lt(schema.session.date, now)))
 		.orderBy(desc(schema.session.date), desc(schema.session.period))
 		.limit(1)
-		.all();
+		.all()
+		.at(0);
 	if (last?.lessonId) {
 		writeTeachingNote(db, {
 			classId,
@@ -162,11 +208,6 @@ function seed(path: string | undefined) {
 			note: 'Ran out of time for the plenary. Recap $F = ma$ next lesson.'
 		});
 	}
-
-	client.close();
-	console.log(
-		`Seeded ${path}. Start the server, then run: npx tsx scripts/demo-db.ts user <origin>`
-	);
 }
 
 async function createUser(origin: string | undefined) {
@@ -213,12 +254,12 @@ function plusDays(iso: string, days: number): string {
 	return d.toISOString().slice(0, 10);
 }
 
-type DemoLesson = {
+interface DemoLesson {
 	title: string;
 	body?: string;
 	length?: number;
-	links?: Array<{ url: string; label: string }>;
-};
+	links?: { url: string; label: string }[];
+}
 
 const FORCES: DemoLesson[] = [
 	{

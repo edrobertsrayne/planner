@@ -2,38 +2,22 @@ import { fail } from '@sveltejs/kit';
 import { APIError } from 'better-auth/api';
 import { auth, MIN_PASSWORD_LENGTH } from '$lib/server/auth';
 import { expectedBackupSize } from '$lib/server/backup/backup';
-import { client, db } from '$lib/server/db/client';
-import { apiKey } from '$lib/server/db/schema';
+import { client } from '$lib/server/db/client';
+import { regenerateApiKey, standingApiKey } from '$lib/server/api-key';
+import { text } from '$lib/form';
 import type { Actions, PageServerLoad } from './$types';
 
-// The token is minted in one place, this file: the load mints the standing key when the database
-// has none, and the regenerate action mints its replacement. Both mint the same shape.
-function mintToken(): string {
-	const bytes = crypto.getRandomValues(new Uint8Array(32));
-	return 'pln_' + Buffer.from(bytes).toString('base64url');
-}
-
 export const load: PageServerLoad = async () => {
-	const columns = {
-		token: apiKey.token,
-		createdAt: apiKey.createdAt,
-		lastUsedAt: apiKey.lastUsedAt
-	};
-
-	const backupSize = expectedBackupSize(client);
-	const [key] = await db.select(columns).from(apiKey).limit(1);
-	if (key) return { key, backupSize, minPasswordLength: MIN_PASSWORD_LENGTH };
-
-	const [minted] = await db.insert(apiKey).values({ token: mintToken() }).returning(columns);
-	return { key: minted, backupSize, minPasswordLength: MIN_PASSWORD_LENGTH };
+	const key = await standingApiKey();
+	return { key, backupSize: expectedBackupSize(client), minPasswordLength: MIN_PASSWORD_LENGTH };
 };
 
 export const actions: Actions = {
 	changePassword: async (event) => {
 		const data = await event.request.formData();
-		const currentPassword = String(data.get('currentPassword') ?? '');
-		const newPassword = String(data.get('newPassword') ?? '');
-		const confirmPassword = String(data.get('confirmPassword') ?? '');
+		const currentPassword = text(data, 'currentPassword');
+		const newPassword = text(data, 'newPassword');
+		const confirmPassword = text(data, 'confirmPassword');
 
 		if (newPassword.length < MIN_PASSWORD_LENGTH) {
 			return fail(400, {
@@ -69,8 +53,7 @@ export const actions: Actions = {
 	},
 
 	regenerateKey: async () => {
-		await db.delete(apiKey);
-		await db.insert(apiKey).values({ token: mintToken() });
+		await regenerateApiKey();
 
 		return {};
 	}

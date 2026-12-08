@@ -80,8 +80,12 @@
 
 <svelte:window
 	onpointermove={board.move}
-	onpointerup={() => board.end(true)}
-	onpointercancel={() => board.end(false)}
+	onpointerup={() => {
+		board.end(true);
+	}}
+	onpointercancel={() => {
+		board.end(false);
+	}}
 	onkeydown={(event: KeyboardEvent) => {
 		if (event.key !== 'Escape') return;
 		if (board.dragging) board.end(false);
@@ -120,7 +124,9 @@
 				variant="outline"
 				size="sm"
 				class="h-7 text-xs"
-				onclick={() => board.openAdd('tab', null)}
+				onclick={() => {
+					board.openAdd('tab', null);
+				}}
 			>
 				<PlusIcon data-icon="inline-start" />Add Lesson
 			</Button>
@@ -145,7 +151,9 @@
 				placeholder="Lesson title"
 				aria-label="Title of the new Lesson"
 				class="h-7 max-w-xs text-xs"
-				onkeydown={(event: KeyboardEvent) => event.key === 'Escape' && board.closeAdd()}
+				onkeydown={(event: KeyboardEvent) => {
+					if (event.key === 'Escape') board.closeAdd();
+				}}
 			/>
 			<Button type="submit" size="sm" class="h-7 text-xs">Add</Button>
 			<Button type="button" variant="ghost" size="sm" class="h-7 text-xs" onclick={board.closeAdd}>
@@ -203,7 +211,9 @@
 						type="button"
 						class="rounded-full px-1.5 text-[11px] font-medium text-primary hover:bg-muted max-md:hidden"
 						aria-label="Select {chip.name}"
-						onclick={() => board.selectTopic(chip.topicId)}
+						onclick={() => {
+							board.selectTopic(chip.topicId);
+						}}
 					>
 						Select
 					</button>
@@ -235,7 +245,7 @@
 	{/if}
 </section>
 
-{#if board.dragged || board.placing}
+{#if board.dragged ?? board.placing}
 	<div
 		class="pointer-events-none fixed z-50 rounded-lg border bg-background px-2 py-1 text-xs font-medium shadow-lg"
 		style:left="{board.ghost.x + 12}px"
@@ -266,7 +276,9 @@
 			variant="outline"
 			class="text-destructive"
 			disabled={board.chosen.length === 0}
-			onclick={() => askRemove(board.chosen)}
+			onclick={() => {
+				askRemove(board.chosen);
+			}}
 		>
 			Remove
 		</Button>

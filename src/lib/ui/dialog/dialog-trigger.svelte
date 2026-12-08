@@ -16,7 +16,9 @@
 		type: 'button' as const,
 		'aria-haspopup': 'dialog' as const,
 		'aria-expanded': ctx.open,
-		onclick: () => ctx.setOpen(true),
+		onclick: () => {
+			ctx.setOpen(true);
+		},
 		...rest
 	});
 </script>

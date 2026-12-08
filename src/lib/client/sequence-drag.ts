@@ -67,9 +67,14 @@ export function createSequenceDrag({ onChange, onDrop }: SequenceDragOptions): S
 
 	// Near the top or bottom edge of the window, scroll a step and hit-test again, so a card can
 	// be reached that is not on screen when the drag starts.
+	function edgeStep(y: number): number {
+		if (y < EDGE) return -SCROLL_STEP;
+		if (y > window.innerHeight - EDGE) return SCROLL_STEP;
+		return 0;
+	}
+
 	function scrollLoop() {
-		const step =
-			point.y < EDGE ? -SCROLL_STEP : point.y > window.innerHeight - EDGE ? SCROLL_STEP : 0;
+		const step = edgeStep(point.y);
 		if (step !== 0) {
 			window.scrollBy(0, step);
 			hitTest();

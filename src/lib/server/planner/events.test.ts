@@ -270,7 +270,9 @@ describe('the Event note belongs to one Event and one date (ADR-0029)', () => {
 	test('a date on which the Event does not occur is refused', () => {
 		const { db, event } = setup();
 		refused(
-			() => setEventNote(db, { eventId: event.id, date: '2026-11-09', note: 'x' }),
+			() => {
+				setEventNote(db, { eventId: event.id, date: '2026-11-09', note: 'x' });
+			},
 			'invalid',
 			'Y11 intervention does not occur on 2026-11-09.'
 		);
@@ -293,7 +295,9 @@ describe('the Event note belongs to one Event and one date (ADR-0029)', () => {
 		clearEventSlot(db, { eventId: event.id, week: 'A', day: 1, position: 2, from: '2026-11-10' });
 
 		refused(
-			() => setEventNote(db, { eventId: event.id, date: '2026-11-16', note: 'More' }),
+			() => {
+				setEventNote(db, { eventId: event.id, date: '2026-11-16', note: 'More' });
+			},
 			'invalid',
 			'Y11 intervention does not occur on 2026-11-16.'
 		);

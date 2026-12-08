@@ -1,7 +1,9 @@
 import { test, expect, type Page, type BrowserContext } from '@playwright/test';
 import { resetTo } from './helpers.ts';
 
-test.beforeAll(() => resetTo('standard'));
+test.beforeAll(() => {
+	resetTo('standard');
+});
 
 const EMAIL = 'teacher@example.com';
 const PASSWORD = 'a-very-long-password';

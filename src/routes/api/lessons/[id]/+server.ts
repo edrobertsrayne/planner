@@ -11,7 +11,7 @@ import {
 } from '$lib/server/planner';
 import type { RequestHandler } from './$types';
 
-export const GET: RequestHandler = apiRoute(async (event) => {
+export const GET: RequestHandler = apiRoute((event) => {
 	const detail = lessonDetail(db, event.params.id) ?? notFound('Lesson not found.');
 
 	return json(detail);
@@ -37,7 +37,7 @@ export const PATCH: RequestHandler = apiRoute(async (event) => {
 
 // A Lesson that a Sequence holds is the seam's `unconfirmed` refusal, which the wrapper answers
 // 409 naming the Classes. An unknown id is the route's own 404.
-export const DELETE: RequestHandler = apiRoute(async (event) => {
+export const DELETE: RequestHandler = apiRoute((event) => {
 	const result = deleteLesson(db, {
 		id: event.params.id,
 		today: today(),

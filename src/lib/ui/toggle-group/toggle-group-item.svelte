@@ -14,7 +14,9 @@
 	role="radio"
 	aria-checked={on}
 	tabindex={on ? 0 : -1}
-	onclick={() => ctx.select(value)}
+	onclick={() => {
+		ctx.select(value);
+	}}
 	class="ui-segment {tone ? `ui-segment-${tone}` : ''} {touchTarget}"
 >
 	{@render children?.()}

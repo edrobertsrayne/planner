@@ -15,11 +15,12 @@ import { Refused } from './refused';
 // concrete stand-in for a null holdsFrom, needed wherever the Class page reads the Timetable as
 // it stood at the start of the year rather than writes to it.
 export function academicYearStart(db: Db): string | null {
-	const [row] = db
+	const row = db
 		.select({ opens: schema.term.opens })
 		.from(schema.term)
 		.orderBy(asc(schema.term.opens))
-		.all();
+		.all()
+		.at(0);
 	return row?.opens ?? null;
 }
 
@@ -33,7 +34,10 @@ const MAX_DATE = '9999-12-31';
 const from = (d: string | null) => d ?? MIN_DATE;
 const to = (d: string | null) => d ?? MAX_DATE;
 
-type Window = { holdsFrom: string | null; holdsTo: string | null };
+interface Window {
+	holdsFrom: string | null;
+	holdsTo: string | null;
+}
 
 export const overlaps = (a: Window, b: Window) =>
 	from(a.holdsFrom) <= to(b.holdsTo) && from(b.holdsFrom) <= to(a.holdsTo);
@@ -91,7 +95,7 @@ export function addSlot(
 	if (clash) throw takenError(week, day, period);
 
 	// An Event Slot at the position is as much a clash as another Class's Slot (ADR-0029).
-	const [heldByEvent] = db
+	const heldByEvent = db
 		.select({
 			name: schema.event.name,
 			holdsFrom: schema.eventSlot.holdsFrom,
@@ -107,7 +111,7 @@ export function addSlot(
 			)
 		)
 		.all()
-		.filter((e) => overlaps(window, e));
+		.find((e) => overlaps(window, e));
 	if (heldByEvent) {
 		throw new Refused(
 			'conflict',
@@ -137,7 +141,7 @@ export function endSlot(
 	db: Db,
 	{ id, from: endFrom, today }: { id: string; from: string; today: string }
 ) {
-	const [row] = db.select().from(schema.slot).where(eq(schema.slot.id, id)).all();
+	const row = db.select().from(schema.slot).where(eq(schema.slot.id, id)).all().at(0);
 	if (!row) return null;
 
 	// The Slot's end and the re-derivation commit together: a Slot that has stopped holding while
@@ -355,11 +359,12 @@ export function datedSlotsOf(db: Db, classId: string) {
 // engine never reads it, so nothing re-derives. Edited in place, so every Session in the Slot,
 // past ones included, shows the new Room.
 export function setSlotRoom(db: Db, { id, room }: { id: string; room: string }) {
-	const [row] = db
+	const row = db
 		.update(schema.slot)
 		.set({ room: room.trim() || null })
 		.where(eq(schema.slot.id, id))
 		.returning()
-		.all();
+		.all()
+		.at(0);
 	return row ?? null;
 }

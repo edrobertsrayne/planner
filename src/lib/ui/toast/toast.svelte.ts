@@ -34,7 +34,9 @@ class ToastStore {
 				? { id, kind, text: content, ...options }
 				: { id, kind, component: content, ...options };
 		this.items.push(item);
-		setTimeout(() => this.dismiss(id), options.duration ?? DEFAULT_DURATION_MS);
+		setTimeout(() => {
+			this.dismiss(id);
+		}, options.duration ?? DEFAULT_DURATION_MS);
 		return id;
 	}
 

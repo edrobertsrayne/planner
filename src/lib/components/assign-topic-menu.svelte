@@ -54,7 +54,9 @@
 				<DropdownMenu.Item
 					class="whitespace-nowrap"
 					disabled={all}
-					onSelect={() => submitForm(form, { fields: { topicId: topic.id } })}
+					onSelect={() => {
+						submitForm(form, { fields: { topicId: topic.id } });
+					}}
 				>
 					{topic.name} ·
 					{all ? 'all' : `${topic.counted} of ${topic.lessonCount}`} in Sequence or Placed

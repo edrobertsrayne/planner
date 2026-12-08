@@ -41,6 +41,12 @@ function answer(content: unknown): Response {
 	return Response.json({ choices: [{ message: { content } }] });
 }
 
+function sentBody(init?: RequestInit): string {
+	const body = init?.body;
+	if (typeof body !== 'string') throw new Error('The request body is not a JSON string.');
+	return body;
+}
+
 beforeEach(() => {
 	calls = [];
 	setEnvForTests('OPENROUTER_API_KEY', 'k');
@@ -57,13 +63,13 @@ describe('the OpenRouter transport', () => {
 		const result = await callStructuredModel(INPUT);
 
 		expect(result).toEqual({ content: '{"title":"x"}' });
-		const [call] = calls;
+		const call = calls.at(0);
 		expect(call?.url).toBe(OPENROUTER_URL);
 		const headers = new Headers(call?.init?.headers);
 		expect(headers.get('Authorization')).toBe('Bearer k');
 		expect(headers.get('X-Title')).toBe('Planner Feedback title');
 
-		const body = JSON.parse(String(call?.init?.body));
+		const body = JSON.parse(sentBody(call?.init));
 		expect(body.model).toBe('test/model');
 		expect(body.max_tokens).toBe(200);
 		expect(body.stream).toBe(false);

@@ -3,6 +3,7 @@ import { APIError } from 'better-auth/api';
 import type { User } from 'better-auth';
 import { auth, MIN_PASSWORD_LENGTH } from '$lib/server/auth';
 import { createFirstUser } from '$lib/server/setup';
+import { text } from '$lib/form';
 import type { Actions } from './$types';
 
 type SetupField = 'name' | 'email' | 'password' | 'confirmPassword';
@@ -10,10 +11,10 @@ type SetupField = 'name' | 'email' | 'password' | 'confirmPassword';
 export const actions: Actions = {
 	default: async (event) => {
 		const data = await event.request.formData();
-		const email = String(data.get('email') ?? '').trim();
-		const name = String(data.get('name') ?? '').trim();
-		const password = String(data.get('password') ?? '');
-		const confirmPassword = String(data.get('confirmPassword') ?? '');
+		const email = text(data, 'email').trim();
+		const name = text(data, 'name').trim();
+		const password = text(data, 'password');
+		const confirmPassword = text(data, 'confirmPassword');
 		const entered = { email, name };
 
 		// Every refusal names the field it is about, so the page marks that input without reading the

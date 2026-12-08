@@ -14,9 +14,9 @@ import * as schema from '$lib/server/db/schema';
  * The count is one row, so it is read straight from the table. Going through the auth library
  * needed its per-request state, which the guard runs outside — and the guard runs on every request,
  * so a read that cannot fail there is worth the one query it already cost. */
-export async function hasUser() {
-	const [row] = db.select({ id: schema.user.id }).from(schema.user).limit(1).all();
-	return row !== undefined;
+export function hasUser(): Promise<boolean> {
+	const row = db.select({ id: schema.user.id }).from(schema.user).limit(1).all().at(0);
+	return Promise.resolve(row !== undefined);
 }
 
 /**
