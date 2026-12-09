@@ -1,3 +1,4 @@
+import { text } from '$lib/form';
 import type { Actions } from '@sveltejs/kit';
 import { DATABASE_URL, db } from '$lib/server/db/client';
 import { formAction, found, trimmed } from '$lib/server/form';
@@ -26,8 +27,8 @@ export const ownedActions = {
 	createLink: formAction((data) => ({
 		link: createLink(db, {
 			...ownerOf(data),
-			label: String(data.get('label') ?? ''),
-			url: String(data.get('url') ?? '')
+			label: text(data, 'label'),
+			url: text(data, 'url')
 		})
 	})),
 
@@ -35,8 +36,8 @@ export const ownedActions = {
 		link: found(
 			updateLink(db, {
 				id: trimmed(data, 'id'),
-				label: String(data.get('label') ?? ''),
-				url: String(data.get('url') ?? '')
+				label: text(data, 'label'),
+				url: text(data, 'url')
 			}),
 			'Link'
 		)

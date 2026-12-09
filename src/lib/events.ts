@@ -46,7 +46,7 @@ export function joinAdjacentPeriods<
 >(occurrences: readonly O[]): (O & { positionTo: number })[] {
 	const out: (O & { positionTo: number })[] = [];
 	for (const o of occurrences) {
-		const last = out[out.length - 1];
+		const last = out.at(-1);
 		if (
 			last &&
 			last.eventId === o.eventId &&

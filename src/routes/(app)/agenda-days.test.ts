@@ -153,8 +153,15 @@ const upper: BellSchedule = {
 	times: { ...lower.times, 4: time('12:10', '13:10'), 9: time('13:10', '13:40') }
 };
 
-type AgendaRow = { date: string; periodFrom: number };
-type AgendaEvent = { date: string; position: number; scheduleId: string | null };
+interface AgendaRow {
+	date: string;
+	periodFrom: number;
+}
+interface AgendaEvent {
+	date: string;
+	position: number;
+	scheduleId: string | null;
+}
 
 const row = (date: string, periodFrom: number): AgendaRow => ({ date, periodFrom });
 const event = (date: string, position: number, scheduleId: string | null = null): AgendaEvent => ({

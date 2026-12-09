@@ -2,13 +2,15 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, expect, type Page } from '@playwright/test';
 import { apiKey, createdId, keysOf } from './helpers.ts';
-import { BEARER, resetTo } from '../helpers.ts';
+import { BEARER, jsonAs, resetTo } from '../helpers.ts';
 
 // Covers the two Attachment endpoints over real HTTP (issue #268): upload, the refusals, the
 // Lesson GET's `attachments`, and removal from the row and the disk. Uses a Lesson of its own
 // and removes what it creates.
 
-test.beforeAll(() => resetTo('standard'));
+test.beforeAll(() => {
+	resetTo('standard');
+});
 
 test.describe.serial('the Attachment endpoints', () => {
 	let page: Page;
@@ -48,7 +50,7 @@ test.describe.serial('the Attachment endpoints', () => {
 			multipart: { file: pdf }
 		});
 		expect(created.status()).toBe(201);
-		const attachment = await created.json();
+		const attachment = await jsonAs<{ id: string }>(created);
 		expect(keysOf(attachment)).toEqual([
 			'filename',
 			'id',

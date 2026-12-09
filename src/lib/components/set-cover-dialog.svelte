@@ -12,7 +12,7 @@
 	let {
 		pick = $bindable(null),
 		choices
-	}: { pick: CoverPick | null; choices: { id: string; title: string }[] } = $props();
+	}: { pick?: CoverPick | null; choices: { id: string; title: string }[] } = $props();
 
 	const label = $derived(pick ? `Cover for ${pick.classLabel}, P${pick.period}` : '');
 

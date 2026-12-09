@@ -45,7 +45,7 @@ vi.mock('node:fs', async (importOriginal) => {
 					code: 'EACCES'
 				});
 			}
-			return fs.rmSync(...args);
+			fs.rmSync(...args);
 		}
 	};
 });
@@ -123,7 +123,7 @@ async function archiveOf(files: { name: string; path: string }[]) {
 	});
 	const stream = new ReadableStream<Uint8Array>({
 		async start(controller) {
-			for await (const chunk of tarChunks(entries)) controller.enqueue(chunk);
+			for (const chunk of tarChunks(entries)) controller.enqueue(chunk);
 			controller.close();
 		}
 	});
@@ -457,7 +457,10 @@ describe('Restore refuses before it writes anything', () => {
 				for (const dir of scratch(target)) {
 					for (const name of readdirSync(join(target.dir, dir))) seen.add(name);
 				}
-				if (offset >= archive.length) return controller.close();
+				if (offset >= archive.length) {
+					controller.close();
+					return;
+				}
 				controller.enqueue(archive.slice(offset, offset + 512));
 				offset += 512;
 			}

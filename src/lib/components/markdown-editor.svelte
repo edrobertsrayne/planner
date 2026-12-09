@@ -45,7 +45,10 @@
 	// the editor rather than relying on this to follow.
 	// svelte-ignore state_referenced_locally
 	let text = $state(value);
-	let host: HTMLDivElement | null = $state(null);
+	// A holder rather than a plain `$state(null)`: `bind:this` writes through the property, and
+	// keeping the element in an object keeps the null check honest for TypeScript, which cannot see
+	// the binding's assignment.
+	const host = { el: null as HTMLDivElement | null };
 	let editor = $state<Editor | null>(null);
 	let active = $state<Record<string, boolean>>({});
 
@@ -68,9 +71,9 @@
 				import('@tiptap/extension-mathematics'),
 				import('katex/contrib/mhchem')
 			]);
-			if (!host) return;
+			if (!host.el) return;
 			instance = new TiptapEditor({
-				element: host,
+				element: host.el,
 				extensions: [
 					StarterKit.configure({
 						heading: { levels: [1, 2, 3] },
@@ -82,13 +85,15 @@
 					Placeholder.configure({ placeholder }),
 					InlineMath.configure({
 						katexOptions: { throwOnError: false, trust: false },
-						onClick: (node: ProseMirrorNode, pos: number) =>
-							editFormula('inline', String(node.attrs.latex), pos)
+						onClick: (node: ProseMirrorNode, pos: number) => {
+							editFormula('inline', String(node.attrs.latex), pos);
+						}
 					}),
 					BlockMath.configure({
 						katexOptions: { throwOnError: false, trust: false, displayMode: true },
-						onClick: (node: ProseMirrorNode, pos: number) =>
-							editFormula('block', String(node.attrs.latex), pos)
+						onClick: (node: ProseMirrorNode, pos: number) => {
+							editFormula('block', String(node.attrs.latex), pos);
+						}
 					})
 				],
 				content: value,
@@ -244,14 +249,18 @@
 			title: 'Formula',
 			Icon: SigmaIcon,
 			isActive: (e) => e.isActive('inlineMath'),
-			run: () => insertFormula('inline')
+			run: () => {
+				insertFormula('inline');
+			}
 		},
 		{
 			key: 'blockMath',
 			title: 'Display formula',
 			Icon: SquareSigmaIcon,
 			isActive: (e) => e.isActive('blockMath'),
-			run: () => insertFormula('block')
+			run: () => {
+				insertFormula('block');
+			}
 		},
 		{
 			key: 'link',
@@ -290,7 +299,7 @@
 		{/each}
 	</div>
 	<div
-		bind:this={host}
+		bind:this={host.el}
 		class={cn('min-h-0 flex-1 overflow-y-auto rounded-b-2xl px-4 py-3', bodyClass)}
 	></div>
 	{#if name}

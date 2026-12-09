@@ -3,7 +3,9 @@ import { EMAIL, PASSWORD, resetTo, signIn } from './helpers.ts';
 
 // Signs in as the one user (ADR-0001) that resetTo('standard') creates, from the Login page the
 // guard has already opened: this file is the one that tests the form itself.
-test.beforeAll(() => resetTo('standard'));
+test.beforeAll(() => {
+	resetTo('standard');
+});
 
 test('a signed-out visitor to a deep route is sent to /login and returned there after logging in', async ({
 	page

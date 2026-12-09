@@ -81,27 +81,26 @@ export function createBackup(
 	return {
 		size: tarLength(files.map((file) => file.size)),
 		body: new ReadableStream<Uint8Array>({
-			async pull(controller) {
-				// A cancelled download can leave one pull in flight; writing after the response ended
-				// is an error the process does not survive, so the flag decides what happens next.
+			pull(controller) {
+				// A cancel can land before the stream asks for the next chunk; the flag keeps a
+				// download that is already ending from writing to closed files.
 				if (closed) return;
 				let step: IteratorResult<Uint8Array, void>;
 				try {
-					step = await chunks.next();
+					step = chunks.next();
 				} catch (cause) {
 					closeFiles();
 					throw cause;
 				}
-				if (closed) return;
 				const { done, value } = step;
 				if (done) {
 					closeFiles();
 					controller.close();
 				} else controller.enqueue(value);
 			},
-			async cancel() {
+			cancel() {
 				closeFiles();
-				await chunks.return(undefined);
+				chunks.return(undefined);
 			}
 		})
 	};

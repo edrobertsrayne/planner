@@ -45,7 +45,9 @@ describe('the Class note (ADR-0032)', () => {
 	test('refuses a Class that is not there', () => {
 		const { db } = setUp();
 		refused(
-			() => setClassNote(db, { classId: 'missing', note: 'x' }),
+			() => {
+				setClassNote(db, { classId: 'missing', note: 'x' });
+			},
 			'missing',
 			'Class not found.'
 		);

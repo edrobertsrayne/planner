@@ -1,5 +1,6 @@
 import {
 	expect,
+	type APIRequestContext,
 	type APIResponse,
 	type Browser,
 	type Cookie,
@@ -75,6 +76,16 @@ export const FIXTURE_COURSE = 'KS3 Science';
 export const FIXTURE_CLASS_LABEL = '9C/Sc1';
 
 export const BEARER = (token: string) => ({ Authorization: `Bearer ${token}` });
+
+// The standard state's Course, read through the API: the id the API files hang their records on.
+export async function fixtureCourseId(request: APIRequestContext, token: string): Promise<string> {
+	const courses = await jsonAs<{ id: string; name: string }[]>(
+		await request.get('/api/courses', { headers: BEARER(token) })
+	);
+	const course = courses.find((c) => c.name === FIXTURE_COURSE);
+	if (!course) throw new Error(`The standard state has no Course named ${FIXTURE_COURSE}.`);
+	return course.id;
+}
 
 // Opens a page and logs the one user in.
 export async function openPage(browser: Browser): Promise<Page> {

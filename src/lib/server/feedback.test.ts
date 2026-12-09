@@ -43,9 +43,14 @@ function created(): Response {
 	return Response.json({ number: 42, html_url: ISSUE_URL }, { status: 201 });
 }
 
+function sentBody(init?: RequestInit): string {
+	const body = init?.body;
+	if (typeof body !== 'string') throw new Error('The request body is not a JSON string.');
+	return body;
+}
+
 function filedTitle(): string {
-	const body = githubCalls[0]?.init?.body;
-	return String(JSON.parse(String(body)).title);
+	return String(JSON.parse(sentBody(githubCalls.at(0)?.init)).title);
 }
 
 beforeEach(() => {
@@ -114,10 +119,10 @@ describe('fileFeedback', () => {
 			page: '/calendar'
 		});
 
-		const call = githubCalls[0];
+		const call = githubCalls.at(0);
 		expect(call?.url).toBe('https://api.github.com/repos/edrobertsrayne/planner/issues');
 		expect(new Headers(call?.init?.headers).get('Authorization')).toBe('Bearer t');
-		const body = JSON.parse(String(call?.init?.body));
+		const body = JSON.parse(sentBody(call?.init));
 		expect(body.title).toBe('Grid header overlaps the first row');
 		expect(body.labels).toEqual(['needs-triage']);
 		expect(body.body).toContain('Grid header overlaps\nmore detail');

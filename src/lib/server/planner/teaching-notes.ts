@@ -7,13 +7,14 @@ import type { Db } from './derive';
 
 // The Teaching note of one Class and Lesson, or null when there is none.
 export function teachingNoteOf(db: Db, classId: string, lessonId: string): string | null {
-	const [row] = db
+	const row = db
 		.select({ body: schema.teachingNote.body })
 		.from(schema.teachingNote)
 		.where(
 			and(eq(schema.teachingNote.classId, classId), eq(schema.teachingNote.lessonId, lessonId))
 		)
-		.all();
+		.all()
+		.at(0);
 	return row?.body ?? null;
 }
 

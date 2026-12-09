@@ -68,7 +68,9 @@
 			<button
 				type="button"
 				class="ui-dialog-close absolute {touchTarget}"
-				onclick={() => ctx.setOpen(false)}
+				onclick={() => {
+					ctx.setOpen(false);
+				}}
 			>
 				<XIcon aria-hidden="true" />
 				<span class="sr-only">Close</span>

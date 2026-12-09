@@ -6,7 +6,9 @@ import { jsonAs, BEARER, resetTo } from '../helpers.ts';
 // probed here against the Course routes, then the status codes, the uniqueness and validation
 // refusals, and the list's name order.
 
-test.beforeAll(() => resetTo('standard'));
+test.beforeAll(() => {
+	resetTo('standard');
+});
 
 test.describe.serial('the Course endpoints', () => {
 	let token = '';

@@ -35,14 +35,20 @@ export const load: PageServerLoad = ({ params, url }) => {
 	// back (ADR-0030). A Cover that names another Lesson, or none, is no banner.
 	const cover = coverDetail(db, url.searchParams.get('cover') ?? '');
 
+	// The Lessons to step through, for "Lesson n of N". A Standalone Lesson reached without a Class
+	// steps nowhere.
+	function siblingIds(): string[] {
+		if (inSequence) return sequence;
+		if (topic) return lessonsOf(db, topic.id).map((l) => l.id);
+		return [];
+	}
+
 	return {
 		lesson,
 		cover: cover?.lessonId === lesson.id ? cover : null,
 		// The Class whose Sequence the editor steps through, or null for Topic order.
-		stepClass: inSequence ? { id: cls.id, label: cls.label } : null,
-		// The Lessons to step through, for "Lesson n of N". A Standalone Lesson reached without a Class
-		// steps nowhere.
-		siblingIds: inSequence ? sequence : topic ? lessonsOf(db, topic.id).map((l) => l.id) : [],
+		stepClass: inSequence && cls ? { id: cls.id, label: cls.label } : null,
+		siblingIds: siblingIds(),
 		topics: course ? topicsOf(db, course.id) : [],
 		// For a Standalone Lesson's Topic picker: every Topic, grouped by Course.
 		topicChoices: topic

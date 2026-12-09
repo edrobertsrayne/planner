@@ -28,7 +28,9 @@ export function createListDrag(options: {
 	});
 	const drag = createSequenceDrag({
 		onChange: (snapshot) => (state = snapshot),
-		onDrop: (ids, targetId) => options.onDrop(ids[0], targetId)
+		onDrop: (ids, targetId) => {
+			options.onDrop(ids[0], targetId);
+		}
 	});
 
 	return {

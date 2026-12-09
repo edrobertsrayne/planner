@@ -1,7 +1,9 @@
 import { test, expect, type APIResponse } from '@playwright/test';
 import { login, resetTo, runFixture } from './helpers.ts';
 
-test.beforeAll(() => resetTo('standard'));
+test.beforeAll(() => {
+	resetTo('standard');
+});
 
 // Every response carries these three (#431): a download is never sniffed into another type, a link
 // out leaks no address, and no page can be framed. Only the running app can show what a download

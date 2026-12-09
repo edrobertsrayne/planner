@@ -21,7 +21,7 @@ const moved: PlacementMoved = {
 describe('the write report', () => {
 	test('no report shows nothing', async () => {
 		const screen = await render(RewindReport, { report: null, none: 'No date changed.' });
-		expect(screen.container.textContent?.trim()).toBe('');
+		expect(screen.container.textContent.trim()).toBe('');
 	});
 
 	test('a report with no moved Placement shows the caller’s `none`', async () => {

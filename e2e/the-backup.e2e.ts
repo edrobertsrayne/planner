@@ -5,7 +5,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { login, MB, PLANNER_NOW, resetTo, runFixture } from './helpers.ts';
 
-test.beforeAll(() => resetTo('standard'));
+test.beforeAll(() => {
+	resetTo('standard');
+});
 
 // The suite's server is instance A. This file starts
 // a second, empty planner (instance B) from the same build on its own port and folder, because a
@@ -13,7 +15,7 @@ test.beforeAll(() => resetTo('standard'));
 // the BODY_SIZE_LIMIT that the `start` script sets, which `npm run preview` never exercises.
 const B = 'http://127.0.0.1:4174';
 
-let instanceB: ChildProcess;
+let instanceB: ChildProcess | undefined;
 let folder: string;
 
 async function startB() {
@@ -69,7 +71,7 @@ test.describe.serial('Back up and Restore', () => {
 	test.afterAll(async () => {
 		instanceB?.kill();
 		if (folder) rmSync(folder, { recursive: true, force: true });
-		await page?.close();
+		await page.close();
 	});
 
 	test('Settings warns that the Backup is secret and shows its expected size', async () => {

@@ -36,6 +36,7 @@ import {
 	removedLine,
 	sequenceAnswer
 } from '$lib/sequence-text';
+import { text } from '$lib/form';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = ({ params, url }) => {
@@ -71,15 +72,12 @@ export const actions: Actions = {
 	...ownedActions,
 
 	setClassNote: formAction((data) => {
-		setClassNote(db, { classId: trimmed(data, 'classId'), note: String(data.get('note') ?? '') });
+		setClassNote(db, { classId: trimmed(data, 'classId'), note: text(data, 'note') });
 		return {};
 	}),
 
 	renameClass: formAction((data) => ({
-		class: found(
-			renameClass(db, { id: trimmed(data, 'id'), label: String(data.get('label') ?? '') }),
-			'Class'
-		)
+		class: found(renameClass(db, { id: trimmed(data, 'id'), label: text(data, 'label') }), 'Class')
 	})),
 
 	toggleSlot: formAction((data) => {
@@ -170,7 +168,7 @@ export const actions: Actions = {
 	addLesson: formAction((data) => {
 		const result = addLesson(db, {
 			classId: trimmed(data, 'classId'),
-			title: String(data.get('title') ?? ''),
+			title: text(data, 'title'),
 			afterLessonId: trimmed(data, 'afterLessonId') || null,
 			today: today()
 		});
@@ -192,9 +190,6 @@ export const actions: Actions = {
 	})),
 
 	setSlotRoom: formAction((data) => ({
-		slot: found(
-			setSlotRoom(db, { id: trimmed(data, 'id'), room: String(data.get('room') ?? '') }),
-			'Slot'
-		)
+		slot: found(setSlotRoom(db, { id: trimmed(data, 'id'), room: text(data, 'room') }), 'Slot')
 	}))
 };

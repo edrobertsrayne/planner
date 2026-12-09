@@ -7,7 +7,9 @@ import { jsonAs, BEARER, isoDate, resetTo, runFixture } from '../helpers.ts';
 // opening after it closes, and two that touch. Clears the year itself in beforeAll, so the first
 // read is empty.
 
-test.beforeAll(() => resetTo('standard'));
+test.beforeAll(() => {
+	resetTo('standard');
+});
 
 test.describe.serial('the Term endpoints', () => {
 	let token = '';

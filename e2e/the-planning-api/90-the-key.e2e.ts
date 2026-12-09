@@ -5,7 +5,9 @@ import { BEARER, openPage, resetTo, standingKey } from '../helpers.ts';
 // #184): copy puts the exact token on the clipboard, cancelling the confirmation leaves the key
 // untouched, and confirming replaces it.
 
-test.beforeAll(() => resetTo('standard'));
+test.beforeAll(() => {
+	resetTo('standard');
+});
 
 test.describe.serial('the API key', () => {
 	let page: Page;

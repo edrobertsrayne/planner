@@ -34,13 +34,13 @@ export function generateTeachingWeeks(
 	blockedDays: BlockedDayInput[]
 ): GeneratedTeachingWeek[] {
 	const namedTerms = [...terms]
-		.sort((a, b) => (a.opens < b.opens ? -1 : a.opens > b.opens ? 1 : 0))
+		.sort((a, b) => a.opens.localeCompare(b.opens))
 		.map((term, position) => ({ ...term, name: TERM_NAMES[position] }));
 
 	const blockedDates = new Set(blockedDays.map((blockedDay) => blockedDay.date));
 
-	const firstTerm = namedTerms[0];
-	const lastTerm = namedTerms[namedTerms.length - 1];
+	const firstTerm = namedTerms.at(0);
+	const lastTerm = namedTerms.at(-1);
 	if (!firstTerm || !lastTerm) return [];
 
 	const weeks: GeneratedTeachingWeek[] = [];

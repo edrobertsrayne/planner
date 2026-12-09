@@ -2,6 +2,7 @@
 // Agenda: both screens write them, so the field reading and the refusals live once.
 import { redirect } from '@sveltejs/kit';
 import { today } from '$lib/date';
+import { text } from '$lib/form';
 import { db } from '$lib/server/db/client';
 import { formAction, found, trimmed } from '$lib/server/form';
 import {
@@ -18,9 +19,12 @@ export const blockSlotAction = formAction((data) => {
 	const classId = trimmed(data, 'classId');
 	const date = trimmed(data, 'date');
 	// One field per Slot: a double Lesson posts both its Periods.
-	const slotIds = data.getAll('slotId').map((id) => String(id).trim());
+	const slotIds = data
+		.getAll('slotId')
+		.filter((id): id is string => typeof id === 'string')
+		.map((id) => id.trim());
 	// Not trimmed: the seam owns the note's rule and trims it itself.
-	const note = String(data.get('note') ?? '');
+	const note = text(data, 'note');
 	if (!classId || !date || slotIds.length === 0 || slotIds.includes(''))
 		throw new Refused('invalid', 'Missing Slot to block.');
 
@@ -48,7 +52,7 @@ export const blockDayAction = formAction((data) => {
 	return {
 		report: blockDay(db, {
 			date,
-			note: String(data.get('note') ?? ''),
+			note: text(data, 'note'),
 			absent: data.has('absent'),
 			today: today()
 		})
@@ -68,7 +72,7 @@ export const setCoverAction = formAction((data) => {
 		date: trimmed(data, 'date'),
 		slotId: trimmed(data, 'slotId'),
 		lessonId,
-		title: String(data.get('title') ?? '')
+		title: text(data, 'title')
 	});
 	if (!lessonId) redirect(303, `/lessons/${lesson.id}?cover=${coverId}`);
 	return {};

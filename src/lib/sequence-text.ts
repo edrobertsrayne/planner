@@ -32,10 +32,10 @@ export function sequenceAnswer(
 }
 
 // "N Lessons change date." after a Sequence write.
-export const changeLine = (n: number) =>
-	n === 0
-		? 'No Lessons change date.'
-		: `${plural(n, 'Lesson')} ${n === 1 ? 'changes' : 'change'} date.`;
+export const changeLine = (n: number) => {
+	if (n === 0) return 'No Lessons change date.';
+	return `${plural(n, 'Lesson')} ${n === 1 ? 'changes' : 'change'} date.`;
+};
 
 // The old date of a Lesson whose first date changed: null means it was past the end of the year.
 export const wasText = (was: string | null) => `was ${was ? formatDateShort(was) : 'past the end'}`;

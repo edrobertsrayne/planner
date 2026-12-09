@@ -11,30 +11,30 @@ import type { Db } from './derive';
 
 // What an Import asks for: the Course, named by its id or its name, one Topic, and that Topic's
 // Lessons with their Links.
-type ImportRequest = {
+interface ImportRequest {
 	course: { id: string } | { name: string };
 	topicName: string;
-	lessons: Array<{
+	lessons: {
 		title: string;
 		body?: string | null;
 		length?: number;
 		status?: string;
-		links?: Array<{ url: string; label: string }>;
-	}>;
-};
+		links?: { url: string; label: string }[];
+	}[];
+}
 
 // What an Import made, so the door can answer 201 with it.
-type ImportedTopic = {
+interface ImportedTopic {
 	course: { id: string; name: string };
 	courseCreated: boolean;
 	topic: { id: string; name: string; courseId: string };
-	lessons: Array<{
+	lessons: {
 		id: string;
 		title: string;
 		position: number;
-		links: Array<{ id: string; url: string; label: string; position: number }>;
-	}>;
-};
+		links: { id: string; url: string; label: string; position: number }[];
+	}[];
+}
 
 // The Course an Import targets: the one with that name, created when the name is new, or the one
 // with that id, which must exist.
@@ -44,11 +44,12 @@ function importCourse(
 ): { course: { id: string; name: string }; created: boolean } {
 	if ('name' in course) {
 		const trimmed = required(course.name, 'A Course needs a name.');
-		const [existing] = db
+		const existing = db
 			.select({ id: schema.course.id, name: schema.course.name })
 			.from(schema.course)
 			.where(sameName(schema.course.name, trimmed))
-			.all();
+			.all()
+			.at(0);
 		if (existing) return { course: existing, created: false };
 		return { course: createCourse(db, { name: trimmed }), created: true };
 	}

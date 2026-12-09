@@ -9,12 +9,12 @@
 	import Markdown from '$lib/components/markdown.svelte';
 	import { formatDateShort, formatDayMonth } from '$lib/date';
 	import type { SequenceBoard } from '$lib/client/sequence-board.svelte';
-	import { weekAddAnchor } from '$lib/sequence-layout';
+	import { weekAddAnchor, type SlotFill } from '$lib/sequence-layout';
 	import { plural } from '$lib/plural';
 	import { wasText } from '$lib/sequence-text';
 	import { topicColour } from '$lib/topic-colour';
 	import TopicTag from './TopicTag.svelte';
-	import type { SequenceEntry, WeekRow } from '$lib/server/planner';
+	import type { SequenceEntry, WeekCell, WeekRow } from '$lib/server/planner';
 
 	// The By week layout: each week row holds the Class's Slots in fixed places, and the Lessons go
 	// through them. The tab's board says what each Slot shows now (the live preview while a drag is
@@ -40,6 +40,19 @@
 	const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
 	const byId = $derived(new Map(entries.map((entry) => [entry.lessonId, entry])));
 	const taught = $derived(entries.filter((entry) => entry.fixed));
+
+	// The Sequence entry a cell shows: a movable Slot's fill, or a taught Slot's own Lesson.
+	function entryOf(cell: WeekCell, fill: SlotFill | undefined) {
+		if (fill) return byId.get(fill.lessonId);
+		if (cell.kind === 'taught') return byId.get(cell.lessonId);
+		return undefined;
+	}
+
+	// The preview ring a cell wears while a Placement is dragged, stronger over the Slot it is over.
+	function ringClass(cell: WeekCell): string {
+		if (!board.placing || cell.kind !== 'movable') return '';
+		return board.placing.overKey === cell.key ? 'ring-2 ring-primary' : 'ring-1 ring-primary/30';
+	}
 </script>
 
 {#snippet lessonCard(entry: SequenceEntry, part: number, of: number, base: string | null)}
@@ -65,12 +78,16 @@
 		<DragGrip
 			label={entry.title}
 			class="w-6 max-md:hidden"
-			onstart={(event: PointerEvent) => board.start(event, entry.lessonId)}
+			onstart={(event: PointerEvent) => {
+				board.start(event, entry.lessonId);
+			}}
 		/>
 		<a
 			href={resolve(`/lessons/${entry.lessonId}?class=${classId}`)}
 			class="flex min-w-0 flex-1 flex-col gap-0.5 py-1.5 pr-1 hover:bg-muted/40 max-md:pl-2"
-			onclick={(event: MouseEvent) => board.tap(event, entry)}
+			onclick={(event: MouseEvent) => {
+				board.tap(event, entry);
+			}}
 		>
 			<span class="flex items-start gap-1">
 				<span class="text-sm leading-tight font-medium" data-title>{entry.title}</span>
@@ -100,7 +117,9 @@
 				type="button"
 				class="flex items-start px-1.5 pt-1.5 text-muted-foreground hover:text-foreground max-md:hidden"
 				aria-label={`Remove ${entry.title}`}
-				onclick={() => board.remove(entry)}
+				onclick={() => {
+					board.remove(entry);
+				}}
 			>
 				<XIcon class="size-4" aria-hidden="true" />
 			</button>
@@ -121,7 +140,9 @@
 						<a
 							class="font-medium hover:underline"
 							href={resolve(`/lessons/${entry.lessonId}?class=${classId}`)}
-							onclick={(event: MouseEvent) => board.tap(event, entry)}>{entry.title}</a
+							onclick={(event: MouseEvent) => {
+								board.tap(event, entry);
+							}}>{entry.title}</a
 						>
 						{#if entry.topicName}<span class="text-muted-foreground">{entry.topicName}</span>{/if}
 						{#if entry.firstDate}
@@ -155,7 +176,9 @@
 								type="button"
 								class="mt-1 flex items-center gap-0.5 text-muted-foreground hover:text-foreground max-md:hidden"
 								aria-label="Add a Lesson to the week of {formatDayMonth(row.weekCommencing)}"
-								onclick={() => board.openAdd(i, anchor.after)}
+								onclick={() => {
+									board.openAdd(i, anchor.after);
+								}}
 							>
 								<PlusIcon class="size-3" aria-hidden="true" />Add
 							</button>
@@ -164,18 +187,9 @@
 					<div class="flex min-w-0 flex-1 flex-wrap gap-2">
 						{#each row.cells as cell (cell.key)}
 							{@const fill = cell.kind === 'movable' ? board.layout.fills.get(cell.key) : undefined}
-							{@const entry = fill
-								? byId.get(fill.lessonId)
-								: cell.kind === 'taught'
-									? byId.get(cell.lessonId)
-									: undefined}
+							{@const entry = entryOf(cell, fill)}
 							<div
-								class="flex min-w-44 flex-1 basis-44 flex-col rounded-md {board.placing &&
-								cell.kind === 'movable'
-									? board.placing.overKey === cell.key
-										? 'ring-2 ring-primary'
-										: 'ring-1 ring-primary/30'
-									: ''}"
+								class="flex min-w-44 flex-1 basis-44 flex-col rounded-md {ringClass(cell)}"
 								data-drop-slot={board.placing && cell.kind === 'movable' ? cell.key : undefined}
 								data-cell
 								data-cell-kind={cell.kind}
@@ -209,7 +223,9 @@
 										href={resolve(`/lessons/${entry.lessonId}?class=${classId}`)}
 										class="flex min-h-10 flex-col justify-center gap-0.5 rounded-[10px] border bg-muted px-2 py-1.5 text-sm hover:bg-step-2"
 										data-fixed-card
-										onclick={(event: MouseEvent) => board.tap(event, entry)}
+										onclick={(event: MouseEvent) => {
+											board.tap(event, entry);
+										}}
 									>
 										<span class="flex items-center gap-1.5">
 											<LockIcon class="size-3 shrink-0" aria-label="Fixed: already taught" />
@@ -237,8 +253,9 @@
 											<DragGrip
 												label={cell.title ?? 'Placement'}
 												class="w-6 max-md:hidden"
-												onstart={(event: PointerEvent) =>
-													board.startPlacement(event, cell.placementId)}
+												onstart={(event: PointerEvent) => {
+													board.startPlacement(event, cell.placementId);
+												}}
 											/>
 										{/if}
 										<span class="my-auto py-1.5 font-medium">{cell.title ?? 'Placement'}</span>

@@ -18,7 +18,7 @@ import type { Db } from './derive';
 
 // A name equals another case-insensitively — the comparison every unique Course, Topic and Tag
 // name shares. Both sides are already trimmed by the caller.
-export function sameName(column: SQLiteColumn, name: string): SQL<unknown> {
+export function sameName(column: SQLiteColumn, name: string): SQL {
 	return sql`lower(${column}) = lower(${name})`;
 }
 
@@ -31,7 +31,7 @@ export function requireRow<T extends SQLiteTable & { id: SQLiteColumn; $inferSel
 	id: string,
 	message: string
 ): T['$inferSelect'] {
-	const [row] = db.select().from(table).where(eq(table.id, id)).all();
+	const row = db.select().from(table).where(eq(table.id, id)).all().at(0);
 	if (!row) throw new Refused('missing', message);
 	return row;
 }

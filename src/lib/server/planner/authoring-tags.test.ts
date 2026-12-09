@@ -111,11 +111,15 @@ describe('Tags on a Lesson', () => {
 		attachTag(db, { lessonId: lesson.id, name: 'Practical' });
 		const [tagRow] = db.select().from(schema.tag).all();
 
-		expect(() => detachTag(db, { lessonId: lesson.id, tagId: 'no-such-id' })).not.toThrow();
+		expect(() => {
+			detachTag(db, { lessonId: lesson.id, tagId: 'no-such-id' });
+		}).not.toThrow();
 		expect(tagsOf(db, lesson.id)).toEqual(['Practical']);
 
 		detachTag(db, { lessonId: lesson.id, tagId: tagRow.id });
-		expect(() => detachTag(db, { lessonId: lesson.id, tagId: tagRow.id })).not.toThrow();
+		expect(() => {
+			detachTag(db, { lessonId: lesson.id, tagId: tagRow.id });
+		}).not.toThrow();
 	});
 
 	test('deleting a Lesson cascades its lesson_tag rows without touching the Tag', () => {

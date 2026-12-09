@@ -114,7 +114,8 @@ function seedStandard() {
 	const weeks = teachingWeeks(db);
 	const opening = defaultWeek(weeks, now);
 	const week = weeks.find((w) => w.weekCommencing === opening);
-	if (!week) throw new Error(`No teaching week opens on ${opening}`);
+	// `defaultWeek` is null only for an empty year; otherwise it names one of `weeks`.
+	if (!week) throw new Error('The year has no Teaching Weeks.');
 	const letter = week.letter;
 	// Three periods a week, Mon, Wed and Fri P1: a realistic KS3 cadence, and enough future
 	// Available Slots for the Planning test to page against. The Timetable grid posts `from` =
@@ -175,11 +176,12 @@ switch (command) {
 	case 'find-class-id': {
 		const [label] = args;
 		if (!label) throw new Error('Usage: find-class-id <label>');
-		const [row] = db
+		const row = db
 			.select({ id: schema.classes.id })
 			.from(schema.classes)
 			.where(eq(schema.classes.label, label))
-			.all();
+			.all()
+			.at(0);
 		if (!row) throw new Error(`No Class labelled ${label}`);
 		process.stdout.write(row.id);
 		break;
@@ -187,11 +189,12 @@ switch (command) {
 	case 'find-lesson-id': {
 		const [title] = args;
 		if (!title) throw new Error('Usage: find-lesson-id <title>');
-		const [row] = db
+		const row = db
 			.select({ id: schema.lesson.id })
 			.from(schema.lesson)
 			.where(eq(schema.lesson.title, title))
-			.all();
+			.all()
+			.at(0);
 		if (!row) throw new Error(`No Lesson titled ${title}`);
 		process.stdout.write(row.id);
 		break;
@@ -223,11 +226,12 @@ switch (command) {
 			eq(schema.session.date, date),
 			eq(schema.session.period, Number(periodRaw))
 		);
-		const [row] = db
+		const row = db
 			.select({ lessonId: schema.session.lessonId })
 			.from(schema.session)
 			.where(taught)
-			.all();
+			.all()
+			.at(0);
 		if (row?.lessonId) {
 			db.delete(schema.teachingNote)
 				.where(
@@ -248,11 +252,12 @@ switch (command) {
 	case 'assign-topic': {
 		const [classLabel, topicId] = args;
 		if (!classLabel || !topicId) throw new Error('Usage: assign-topic <classLabel> <topicId>');
-		const [row] = db
+		const row = db
 			.select({ id: schema.classes.id })
 			.from(schema.classes)
 			.where(eq(schema.classes.label, classLabel))
-			.all();
+			.all()
+			.at(0);
 		if (!row) throw new Error(`No Class labelled ${classLabel}`);
 		assignTopic(db, { classId: row.id, topicId, today: today() });
 		break;
@@ -294,11 +299,12 @@ switch (command) {
 	case 'add-lesson': {
 		const [classLabel, title] = args;
 		if (!classLabel || !title) throw new Error('Usage: add-lesson <classLabel> <title>');
-		const [row] = db
+		const row = db
 			.select({ id: schema.classes.id })
 			.from(schema.classes)
 			.where(eq(schema.classes.label, classLabel))
-			.all();
+			.all()
+			.at(0);
 		if (!row) throw new Error(`No Class labelled ${classLabel}`);
 		const { lesson } = addLesson(db, {
 			classId: row.id,
@@ -316,12 +322,13 @@ switch (command) {
 		if (!lessonId || !classLabel || !date) {
 			throw new Error('Usage: place-lesson <lessonId> <classLabel> <date>');
 		}
-		const [slot] = db
+		const slot = db
 			.select({ id: schema.slot.id, classId: schema.slot.classId })
 			.from(schema.slot)
 			.innerJoin(schema.classes, eq(schema.classes.id, schema.slot.classId))
 			.where(eq(schema.classes.label, classLabel))
-			.all();
+			.all()
+			.at(0);
 		if (!slot) throw new Error(`No Slot for Class ${classLabel}`);
 		db.insert(schema.placement)
 			.values({ classId: slot.classId, slotId: slot.id, date, lessonId })
@@ -341,17 +348,19 @@ switch (command) {
 		if (!classLabel || !date || !title) {
 			throw new Error('Usage: place-at <classLabel> <date> <title>');
 		}
-		const [row] = db
+		const row = db
 			.select()
 			.from(schema.classes)
 			.where(eq(schema.classes.label, classLabel))
-			.all();
+			.all()
+			.at(0);
 		if (!row) throw new Error(`No Class ${classLabel}`);
 		const now = today();
 		const { scheduled, openSlots } = classSchedule(db, { classId: row.id, today: now });
 		const at = [...scheduled, ...openSlots]
 			.filter((s) => s.date >= date)
-			.sort((a, b) => a.date.localeCompare(b.date))[0];
+			.sort((a, b) => a.date.localeCompare(b.date))
+			.at(0);
 		if (!at) throw new Error(`No Slot for ${classLabel} on or after ${date}`);
 		const { lesson } = placeLesson(db, {
 			classId: row.id,
@@ -366,11 +375,12 @@ switch (command) {
 	case 'remove-placement': {
 		const [lessonId] = args;
 		if (!lessonId) throw new Error('Usage: remove-placement <lessonId>');
-		const [row] = db
+		const row = db
 			.select()
 			.from(schema.placement)
 			.where(eq(schema.placement.lessonId, lessonId))
-			.all();
+			.all()
+			.at(0);
 		if (!row) throw new Error(`No Placement for ${lessonId}`);
 		removePlacement(db, { id: row.id, today: today() });
 		break;

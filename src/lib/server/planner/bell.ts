@@ -20,7 +20,16 @@ import { DAY_NAMES, overlaps } from './timetable';
 
 const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-const positionWord = (p: number) => (p === 8 ? 'Break' : p === 9 ? 'Lunch' : `P${p}`);
+const positionWord = (p: number) => {
+	switch (p) {
+		case 8:
+			return 'Break';
+		case 9:
+			return 'Lunch';
+		default:
+			return `P${p}`;
+	}
+};
 
 // Every Bell Schedule with its eight times, the default first and the rest by name.
 export function listBellSchedules(db: Db): BellSchedule[] {
@@ -56,15 +65,17 @@ export function bellOf(db: Db): Bell {
 
 // Every time a real `HH:MM`, each ending after it starts, none overlapping another, and the
 // Periods in their own order: anything else draws a day the school does not have.
-function bellTimes(times: Record<number, BellTime>): Record<number, BellTime> {
+function bellTimes(input: Partial<Record<number, BellTime>>): Record<number, BellTime> {
+	const times: Record<number, BellTime> = {};
 	for (const p of TIMED_POSITIONS) {
-		const t = times[p];
+		const t = input[p];
 		if (!t || !CLOCK.test(t.starts) || !CLOCK.test(t.ends)) {
 			throw new Refused('invalid', `${positionWord(p)} needs a start and an end time, as HH:MM.`);
 		}
 		if (t.starts >= t.ends) {
 			throw new Refused('invalid', `${positionWord(p)} must end after it starts.`);
 		}
+		times[p] = t;
 	}
 	for (let p = 2; p <= 6; p++) {
 		if (times[p].starts < times[p - 1].starts) {
@@ -102,7 +113,8 @@ function uniqueName(db: Db, name: string, id: string | null) {
 		.where(
 			and(sameName(schema.bellSchedule.name, name), id ? ne(schema.bellSchedule.id, id) : undefined)
 		)
-		.all()[0];
+		.all()
+		.at(0);
 	if (clash) throw new Refused('conflict', `A Bell Schedule called "${name}" already exists.`);
 }
 
@@ -141,7 +153,7 @@ export function updateBellSchedule(
 	const name = required(input.name, 'A Bell Schedule needs a name.');
 	const times = bellTimes(input.times);
 	uniqueName(db, name, input.id);
-	return inTransaction(db.$client, () => {
+	inTransaction(db.$client, () => {
 		db.update(schema.bellSchedule).set({ name }).where(eq(schema.bellSchedule.id, input.id)).run();
 		writeTimes(db, input.id, times);
 		// Equal Break or Lunch times make one row in the views, so two Duties held under different

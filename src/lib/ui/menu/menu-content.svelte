@@ -4,6 +4,7 @@
 	import { cn } from '$lib/utils';
 	import { getPopoverContext } from '../popover/context';
 	import { place, type Align, type Side } from '../popover/place';
+	import { rovingTarget } from '../roving';
 
 	let {
 		side = 'bottom',
@@ -29,20 +30,14 @@
 	}
 
 	function onkeydown(e: KeyboardEvent) {
-		if (e.key === 'Tab') return el.hidePopover();
+		if (e.key === 'Tab') {
+			el.hidePopover();
+			return;
+		}
 		const all = items();
 		const focused = document.activeElement;
 		const at = focused instanceof HTMLElement ? all.indexOf(focused) : -1;
-		const target =
-			e.key === 'ArrowDown'
-				? all[(at + 1) % all.length]
-				: e.key === 'ArrowUp'
-					? all[(at - 1 + all.length) % all.length]
-					: e.key === 'Home'
-						? all[0]
-						: e.key === 'End'
-							? all[all.length - 1]
-							: null;
+		const target = rovingTarget(all, at, e.key, { next: 'ArrowDown', prev: 'ArrowUp' });
 		if (!target) return;
 		e.preventDefault();
 		target.focus();

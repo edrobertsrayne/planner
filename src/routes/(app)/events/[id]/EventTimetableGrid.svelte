@@ -4,20 +4,26 @@
 	import { dayRows, rowIndexOf, timesLabel, type Bell } from '$lib/bell';
 	import { onFail } from '$lib/client/enhance';
 	import { formatDate } from '$lib/date';
+	import { describeCell, type TimetableCell } from '$lib/timetable-cell';
 	import { Button } from '$lib/ui';
 
 	// The same Timetable grid as a Class page's, with the two extra rows only Events hold. A position
 	// a Class or another Event holds is hatched and locked, so a clash is never offered (ADR-0029).
 	// Rows, their order and their times come from the Bell Schedules (ADR-0033).
-	type ClassSlot = { classId: string; week: 'A' | 'B'; day: number; period: number };
-	type EventSlot = {
+	interface ClassSlot {
+		classId: string;
+		week: 'A' | 'B';
+		day: number;
+		period: number;
+	}
+	interface EventSlot {
 		eventId: string;
 		name: string;
 		week: 'A' | 'B';
 		day: number;
 		position: number;
 		scheduleId: string | null;
-	};
+	}
 
 	let {
 		eventId,
@@ -44,9 +50,7 @@
 
 	const rows = $derived(dayRows(bell.schedules));
 
-	type Cell = { kind: 'mine' | 'other' | 'empty'; label: string };
-
-	function cellAt(week: 'A' | 'B', day: number, row: number): Cell {
+	function cellAt(week: 'A' | 'B', day: number, row: number): TimetableCell {
 		const own = eventSlots.find(
 			(s) => s.week === week && s.day === day && rowIndexOf(rows, s.position, s.scheduleId) === row
 		);
@@ -61,19 +65,12 @@
 		return cls ? { kind: 'other', label: labelOf(cls.classId) } : { kind: 'empty', label: '' };
 	}
 
-	function describe(cell: Cell, week: 'A' | 'B', day: string, row: number): string {
-		const where = `Week ${week} ${day} ${rows[row].label}`;
-		const state =
-			cell.kind === 'mine' ? eventName : cell.kind === 'other' ? `held by ${cell.label}` : 'empty';
-		const then = readOnly
-			? `as at ${formatDate(on)}`
-			: cell.kind === 'mine'
-				? 'click to clear'
-				: cell.kind === 'empty'
-					? `click to give it to ${eventName}`
-					: '';
-		return then ? `${where} — ${state}, ${then}` : `${where} — ${state}`;
-	}
+	const describe = (cell: TimetableCell, week: 'A' | 'B', day: string, row: number) =>
+		describeCell(cell, {
+			where: `Week ${week} ${day} ${rows[row].label}`,
+			owner: eventName,
+			asAt: readOnly ? formatDate(on) : null
+		});
 
 	const slotsIn = (week: 'A' | 'B') =>
 		eventSlots.filter((s) => s.eventId === eventId && s.week === week).length;

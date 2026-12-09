@@ -6,6 +6,7 @@
 	import { PERIODS } from '$lib/periods';
 	import { Button } from '$lib/ui';
 	import type { ToneTokens } from '$lib/class-tone';
+	import { describeCell, type TimetableCell } from '$lib/timetable-cell';
 
 	// The Timetable as it stands on one date: this Class's Periods, every other Class's shown
 	// hatched, and the rest empty. Clicking a cell toggles it — the server decides between taking
@@ -14,9 +15,19 @@
 	//
 	// A date before today is the record of what was taught, not a plan, so the whole grid renders
 	// read-only (ADR-0006, amended): same three states, no forms.
-	type Slot = { classId: string; week: 'A' | 'B'; day: number; period: number };
+	interface Slot {
+		classId: string;
+		week: 'A' | 'B';
+		day: number;
+		period: number;
+	}
 	// A position an Event holds (ADR-0029): locked like another Class's, and carrying the Event's name.
-	type EventSlot = { name: string; week: 'A' | 'B'; day: number; position: number };
+	interface EventSlot {
+		name: string;
+		week: 'A' | 'B';
+		day: number;
+		position: number;
+	}
 
 	let {
 		classId,
@@ -43,11 +54,7 @@
 	const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
 	const WEEKS = ['A', 'B'] as const;
 
-	// One of three, whoever holds the position and whenever the grid is dated — so the markup
-	// below branches on what a cell *is*, not on a chain of who-and-when.
-	type Cell = { kind: 'mine' | 'other' | 'empty'; label: string };
-
-	function cellAt(week: 'A' | 'B', day: number, period: number): Cell {
+	function cellAt(week: 'A' | 'B', day: number, period: number): TimetableCell {
 		const slot = slots.find((s) => s.week === week && s.day === day && s.period === period);
 		if (!slot) {
 			const event = eventSlots.find(
@@ -60,19 +67,12 @@
 	}
 
 	// "Week A Mon P3 — 10B/Sc1, click to clear": what the cell is, then what clicking does.
-	function describe(cell: Cell, week: 'A' | 'B', day: string, period: number): string {
-		const position = `Week ${week} ${day} P${period}`;
-		const state =
-			cell.kind === 'mine' ? classLabel : cell.kind === 'other' ? `held by ${cell.label}` : 'empty';
-		const then = readOnly
-			? `as at ${formatDate(on)}`
-			: cell.kind === 'mine'
-				? 'click to clear'
-				: cell.kind === 'empty'
-					? `click to give it to ${classLabel}`
-					: '';
-		return then ? `${position} — ${state}, ${then}` : `${position} — ${state}`;
-	}
+	const describe = (cell: TimetableCell, week: 'A' | 'B', day: string, period: number) =>
+		describeCell(cell, {
+			where: `Week ${week} ${day} P${period}`,
+			owner: classLabel,
+			asAt: readOnly ? formatDate(on) : null
+		});
 
 	const slotsIn = (week: 'A' | 'B') =>
 		slots.filter((s) => s.classId === classId && s.week === week).length;

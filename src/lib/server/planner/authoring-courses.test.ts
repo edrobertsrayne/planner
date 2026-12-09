@@ -42,7 +42,7 @@ describe('a Course Tone', () => {
 		const { db } = setUpAuthoring();
 		const course = createCourse(db, { name: 'Year 9 Physics' });
 		const renamed = renameCourse(db, { id: course.id, name: 'Year 9 Science' });
-		expect(renamed.tone).toBe(course.tone);
+		expect(renamed?.tone).toBe(course.tone);
 	});
 
 	test('a Course made by importing a Topic takes the next Tone too', () => {
@@ -114,7 +114,7 @@ describe('authoring Courses, Topics and Lessons', () => {
 		expect(listCourses(db)).toEqual([created]);
 
 		const renamed = renameCourse(db, { id: created.id, name: 'Year 9 Science' });
-		expect(renamed.id).toBe(created.id);
+		expect(renamed?.id).toBe(created.id);
 		expect(listCourses(db)).toEqual([renamed]);
 	});
 

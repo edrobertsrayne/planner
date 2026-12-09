@@ -1,7 +1,9 @@
 import { test, expect } from '@playwright/test';
 import { expectToast, login, resetTo } from './helpers.ts';
 
-test.beforeAll(() => resetTo('standard'));
+test.beforeAll(() => {
+	resetTo('standard');
+});
 
 // Assign Topic from a Class tile on the Classes screen; the footer is not there on a phone.
 test.describe('Assign Topic on the Classes screen', () => {

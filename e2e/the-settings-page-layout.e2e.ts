@@ -1,7 +1,9 @@
 import { test, expect, devices, type Page } from '@playwright/test';
 import { expectNoHorizontalScroll, login, resetTo } from './helpers.ts';
 
-test.beforeAll(() => resetTo('standard'));
+test.beforeAll(() => {
+	resetTo('standard');
+});
 
 // Settings (issue #349): below `lg` Change password, API key and Backup stand in one column, API
 // key under Change password and Backup under API key; from `lg` the password card stands beside the
@@ -17,7 +19,7 @@ async function settingsGeometry(page: Page) {
 	return page.evaluate(() => {
 		const cardWith = (text: string) =>
 			[...document.querySelectorAll<HTMLElement>('[data-slot="card"]')].find((card) =>
-				card.querySelector('[data-slot="card-title"]')?.textContent?.includes(text)
+				card.querySelector('[data-slot="card-title"]')?.textContent.includes(text)
 			);
 		const password = cardWith('Change password');
 		const apiKey = cardWith('API key');

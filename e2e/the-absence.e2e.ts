@@ -1,7 +1,9 @@
 import { test, expect, type Page } from '@playwright/test';
 import { EMAIL, PASSWORD, resetTo, signIn } from './helpers.ts';
 
-test.beforeAll(() => resetTo('standard'));
+test.beforeAll(() => {
+	resetTo('standard');
+});
 
 // An Absence and its Cover (ADR-0030): blocked from the Agenda, a Cover set from the panel's lines,
 // written in the Lesson editor, and taken back when Back leaves it blank.

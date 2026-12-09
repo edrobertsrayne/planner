@@ -9,15 +9,17 @@ export interface Term {
 	closes: string;
 }
 
+export type WeekLetter = 'A' | 'B';
+
 export interface TeachingWeek {
 	weekCommencing: string;
-	letter: 'A' | 'B';
+	letter: WeekLetter;
 }
 
 export interface TimetableSlot {
 	id: string;
 	classId: string;
-	week: 'A' | 'B';
+	week: WeekLetter;
 	day: number; // 1 = Monday ... 5 = Friday
 	period: number;
 	holdsFrom: string | null;
@@ -52,7 +54,7 @@ export interface AvailableSlot {
 	date: string;
 	period: number;
 	slotId: string;
-	week: 'A' | 'B';
+	week: WeekLetter;
 }
 
 export interface LessonInput {
@@ -141,13 +143,40 @@ export interface Runway {
 export const inAnyTerm = (terms: Term[], date: string) =>
 	terms.some((term) => date >= term.opens && date <= term.closes);
 
+// One weekday of one Teaching Week: what a walk of the year yields.
+export interface TeachingDay {
+	date: string;
+	week: WeekLetter;
+	day: number; // 1 = Monday ... 5 = Friday
+}
+
+// Every weekday of every Teaching Week, in calendar order, trimmed to an optional window. This is
+// the one walk of the year: the Calendar, the Events and anything else that needs the days the
+// Timetable offers start here, so none of them can disagree about which days exist.
+export function teachingDays(
+	cal: Calendar,
+	{ from, to }: { from?: string; to?: string } = {}
+): TeachingDay[] {
+	const days: TeachingDay[] = [];
+	for (const week of cal.teachingWeeks) {
+		for (let day = 1; day <= 5; day++) {
+			const date = addDays(week.weekCommencing, day - 1);
+			if (from && date < from) continue;
+			if (to && date > to) continue;
+			days.push({ date, week: week.letter, day });
+		}
+	}
+	return days;
+}
+
 // The last day of a window of `days` Term days from `today`, today counting as the first when it
 // is in a Term. A day outside every Term — a School Holiday — is skipped, not counted, so a window
 // that crosses one reaches as far past it, and one that starts in one opens on the next Term. A
 // weekend inside a Term counts. `null` reaches the close of the last Term; with no Term day ahead
 // the window ends today.
 export function termWindowEnd(terms: Term[], today: string, days: number | null): string {
-	const lastCloses = terms.reduce((last, t) => (t.closes > last ? t.closes : last), today);
+	let lastCloses = today;
+	for (const term of terms) if (term.closes > lastCloses) lastCloses = term.closes;
 	let end = today;
 	let left = days ?? Infinity;
 	for (let date = today; left > 0 && date <= lastCloses; date = addDays(date, 1)) {
@@ -197,11 +226,21 @@ export interface TimetabledSlot extends AvailableSlot {
 	removedBy: Removal[];
 }
 
+// What the Calendar removes from a whole date, whatever Slots it holds: a School Holiday and a
+// Blocked Day. A Blocked Slot is per-Slot, so it is joined at the Slot.
+function dayRemovals(cal: Calendar, blockedDays: Map<string, BlockedDay>, date: string): Removal[] {
+	const removals: Removal[] = [];
+	if (!inAnyTerm(cal.terms, date)) removals.push({ kind: 'outside-term' });
+	const block = blockedDays.get(date);
+	if (block) removals.push({ kind: 'day', id: block.id, note: block.note, absent: block.absent });
+	return removals;
+}
+
 // Every occasion the Timetable gives a Class — or every Class, when none is named — in calendar
-// order, each with what the Calendar removes it by. This is the one walk over Teaching Weeks ×
-// weekdays × Slots × the Calendar's removals: an Available Slot is one with nothing in
-// `removedBy`, and every reader that needs to know what could have been taught, or why it was
-// not, starts here rather than re-deriving the rule.
+// order, each with what the Calendar removes it by. It joins `teachingDays` with the Slots and the
+// Calendar's removals: an Available Slot is one with nothing in `removedBy`, and every reader that
+// needs to know what could have been taught, or why it was not, starts here rather than
+// re-deriving the rule.
 export function timetabledSlots(cal: Calendar, classId?: string, from?: string): TimetabledSlot[] {
 	const blockedDays = new Map(cal.blockedDays.map((day) => [day.date, day]));
 	const blockedSlots = new Map(
@@ -209,48 +248,31 @@ export function timetabledSlots(cal: Calendar, classId?: string, from?: string):
 	);
 	const out: TimetabledSlot[] = [];
 
-	for (const week of cal.teachingWeeks) {
-		for (let day = 1; day <= 5; day++) {
-			const date = addDays(week.weekCommencing, day - 1);
-			if (from && date < from) continue;
+	for (const { date, week, day } of teachingDays(cal, { from })) {
+		const removed = dayRemovals(cal, blockedDays, date);
+		const todays = cal.slots
+			.filter(
+				(slot) =>
+					(!classId || slot.classId === classId) &&
+					slot.week === week &&
+					slot.day === day &&
+					slotHolds(slot, date)
+			)
+			.sort((a, b) => a.period - b.period);
 
-			const dayRemovals: Removal[] = [];
-			if (!inAnyTerm(cal.terms, date)) dayRemovals.push({ kind: 'outside-term' });
-			const dayBlock = blockedDays.get(date);
-			if (dayBlock)
-				dayRemovals.push({
-					kind: 'day',
-					id: dayBlock.id,
-					note: dayBlock.note,
-					absent: dayBlock.absent
-				});
-
-			const todays = cal.slots
-				.filter(
-					(slot) =>
-						(!classId || slot.classId === classId) &&
-						slot.week === week.letter &&
-						slot.day === day &&
-						slotHolds(slot, date)
-				)
-				.sort((a, b) => a.period - b.period);
-
-			for (const slot of todays) {
-				const block = blockedSlots.get(`${date}|${slot.id}`);
-				out.push({
-					date,
-					period: slot.period,
-					slotId: slot.id,
-					week: week.letter,
-					classId: slot.classId,
-					removedBy: block
-						? [
-								...dayRemovals,
-								{ kind: 'slot', id: block.id, note: block.note, absent: block.absent }
-							]
-						: dayRemovals
-				});
-			}
+		for (const slot of todays) {
+			const block = blockedSlots.get(`${date}|${slot.id}`);
+			const slotRemoval: Removal | null = block
+				? { kind: 'slot', id: block.id, note: block.note, absent: block.absent }
+				: null;
+			out.push({
+				date,
+				period: slot.period,
+				slotId: slot.id,
+				week,
+				classId: slot.classId,
+				removedBy: slotRemoval ? [...removed, slotRemoval] : removed
+			});
 		}
 	}
 
@@ -426,7 +448,7 @@ export function schedule({
 
 	const history: HistorySession[] = sessions
 		.filter((s) => s.classId === classId && s.date < boundary)
-		.sort((a, b) => (a.date + a.period).localeCompare(b.date + b.period))
+		.sort((a, b) => `${a.date}${a.period}`.localeCompare(`${b.date}${b.period}`))
 		.map((session) => ({
 			...session,
 			slotId: slots.get(`${session.date}|${session.period}`) ?? null,
@@ -455,7 +477,7 @@ export function schedule({
 	} = layOut(remainingParts(lessons, classId, continuations, delivered), afterPlacements);
 
 	const scheduled = [...placed, ...laid]
-		.sort((a, b) => (a.date + a.period).localeCompare(b.date + b.period))
+		.sort((a, b) => `${a.date}${a.period}`.localeCompare(`${b.date}${b.period}`))
 		.map((p) => ({ ...p, classId }));
 
 	return {
@@ -510,8 +532,7 @@ export function runsOf(parts: readonly RunPart[]): Run[] {
 	for (const part of parts) {
 		const prev = runs.at(-1);
 		if (
-			prev &&
-			prev.classId === part.classId &&
+			prev?.classId === part.classId &&
 			prev.date === part.date &&
 			prev.periodTo + 1 === part.period &&
 			prev.lessonId === part.lessonId

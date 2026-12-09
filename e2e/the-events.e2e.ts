@@ -1,7 +1,9 @@
 import { test, expect } from '@playwright/test';
 import { login, resetTo, runFixture } from './helpers.ts';
 
-test.beforeAll(() => resetTo('standard'));
+test.beforeAll(() => {
+	resetTo('standard');
+});
 
 // An Event is a recurring commitment that is not a lesson (ADR-0029). It holds a position no Class
 // holds, so Before school is used here: only an Event can take it, whatever the fixture timetables.
@@ -65,8 +67,7 @@ test.describe.serial('an Event on a laptop', () => {
 		// The tile opens the Event on its own date: the URL names the card, and the card is in view.
 		await tile.click();
 		await expect(page).toHaveURL(/\?date=(\d{4}-\d{2}-\d{2})#date-\1$/);
-		const date = new URL(page.url()).searchParams.get('date');
-		await expect(page.locator(`#date-${date}`)).toBeInViewport();
+		await expect(page.locator(new URL(page.url()).hash)).toBeInViewport();
 		await page.goto('/calendar');
 		await page.goto('/');
 		await expect(page.getByRole('link', { name: /Maths clinic/ }).first()).toBeVisible();

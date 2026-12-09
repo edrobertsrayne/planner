@@ -6,7 +6,9 @@ import { expectLessonPage, login, resetTo, runFixture } from './helpers.ts';
 // standard state. The Delete test adds its own Lesson at the end of 9B/Sc1's Sequence: Motion is
 // Fixed on a day 9B/Sc1 has a Slot, and a Fixed Lesson refuses delete before it asks.
 
-test.beforeAll(() => resetTo('standard'));
+test.beforeAll(() => {
+	resetTo('standard');
+});
 
 test.describe('the Lesson editor and Sequences', () => {
 	test.use({ viewport: { width: 1280, height: 720 } });

@@ -1,3 +1,4 @@
+import { text } from '$lib/form';
 import type { Actions } from '@sveltejs/kit';
 import { today } from '$lib/date';
 import { DATABASE_URL, db } from '$lib/server/db/client';
@@ -37,12 +38,12 @@ export const lessonActions = {
 	...ownedActions,
 
 	updateLesson: editAction((data) => ({
-		title: String(data.get('title') ?? ''),
-		body: String(data.get('body') ?? ''),
+		title: text(data, 'title'),
+		body: text(data, 'body'),
 		length: Number(data.get('length'))
 	})),
 
-	setLessonStatus: editAction((data) => ({ status: String(data.get('status') ?? '') })),
+	setLessonStatus: editAction((data) => ({ status: text(data, 'status') })),
 
 	moveLessonToTopic: editAction((data) => ({ topicId: trimmed(data, 'topicId') })),
 
@@ -71,7 +72,7 @@ export const lessonActions = {
 		// The seam trims what it stores (ADR-0025).
 		attachTag(db, {
 			lessonId: trimmed(data, 'lessonId'),
-			name: String(data.get('name') ?? '')
+			name: text(data, 'name')
 		});
 		return {};
 	}),

@@ -6,6 +6,7 @@
 	import EllipsisIcon from '@lucide/svelte/icons/ellipsis';
 	import { classTone } from '$lib/class-tone';
 	import { courseHref } from '$lib/client/back.svelte';
+	import { text } from '$lib/form';
 	import { STATUS_LABEL } from '$lib/lesson-status';
 	import { createDeleteAsk } from '$lib/client/confirm-delete.svelte';
 	import { createInPlace, createThenSelect, onFail, submitForm } from '$lib/client/enhance';
@@ -26,6 +27,14 @@
 
 	const tone = $derived(classTone(data.course.tone));
 
+	// The chosen Topic is marked in the Course's Tone; with none chosen the first is marked, from
+	// `xl` only, because only there is it the one shown.
+	function topicRowClass(marked: boolean): string {
+		if (!marked) return '';
+		if (!data.topic) return 'xl:border-(--tone) xl:bg-muted';
+		return 'border-(--tone) bg-muted';
+	}
+
 	// Each create box clears itself once the write lands, so the next name can be typed straight in.
 	let newTopicName = $state('');
 	let newLessonTitle = $state('');
@@ -39,8 +48,8 @@
 	// say which one it is asking about.
 	let deleteForm = $state<HTMLFormElement>();
 	const deleter = createDeleteAsk((data) => ({
-		id: String(data.get('id') ?? ''),
-		name: String(data.get('name') ?? '')
+		id: text(data, 'id'),
+		name: text(data, 'name')
 	}));
 
 	// Move to… files the shown Topic in another Course. One hidden form carries the chosen Course.
@@ -64,14 +73,18 @@
 	}
 	const lessonDrag = createListDrag({
 		order: () => data.lessons.map((lesson) => lesson.id),
-		onDrop: (id, targetId) => moveLesson(id, targetId, 'pointer')
+		onDrop: (id, targetId) => {
+			moveLesson(id, targetId, 'pointer');
+		}
 	});
 	const draggedLesson = $derived(data.lessons.find((l) => l.id === lessonDrag.draggedId));
 
 	// Off either end does nothing.
 	function stepLesson(index: number, direction: 'up' | 'down') {
-		const target = data.lessons[direction === 'up' ? index - 1 : index + 1];
-		if (target) moveLesson(data.lessons[index].id, target.id, 'keyboard');
+		const to = direction === 'up' ? index - 1 : index + 1;
+		// Off either end does nothing: `.at(-1)` would wrap the first Lesson round to the last.
+		if (to < 0 || to >= data.lessons.length) return;
+		moveLesson(data.lessons[index].id, data.lessons[to].id, 'keyboard');
 	}
 	// SvelteKit resets the focus after a successful action, so the focus goes back where it was
 	// when the answer came: on another control Ed moved to, or on the moved Lesson's grip when it
@@ -102,9 +115,15 @@
 
 <svelte:window
 	onpointermove={lessonDrag.move}
-	onpointerup={() => lessonDrag.end(true)}
-	onpointercancel={() => lessonDrag.end(false)}
-	onkeydown={(event: KeyboardEvent) => event.key === 'Escape' && lessonDrag.end(false)}
+	onpointerup={() => {
+		lessonDrag.end(true);
+	}}
+	onpointercancel={() => {
+		lessonDrag.end(false);
+	}}
+	onkeydown={(event: KeyboardEvent) => {
+		if (event.key === 'Escape') lessonDrag.end(false);
+	}}
 />
 
 {#snippet menu(label: string, onDelete: () => void, itemLabel: string)}
@@ -163,7 +182,9 @@
 		{#if wide.current}
 			{@render menu(
 				'Course actions',
-				() => submitDelete('course', data.course.id, data.course.name),
+				() => {
+					submitDelete('course', data.course.id, data.course.name);
+				},
 				'Delete Course'
 			)}
 		{/if}
@@ -179,18 +200,14 @@
 		<section class="{data.topic ? 'hidden xl:block' : ''} rounded-lg border" aria-label="Topics">
 			<ul class="divide-y">
 				{#each data.topics as topic, i (topic.id)}
-					<!-- The chosen Topic is marked in the Course's Tone; with none chosen the first is
-					     marked, from `xl` only, because only there is it the one shown. -->
 					{@const marked = data.topic ? topic.id === data.topic.id : i === 0}
 					<li>
 						<a
 							href={courseHref(data.course.id, topic.id)}
 							style:--tone={tone.dot}
-							class="flex min-h-12 items-center gap-3 border-l-[3px] border-transparent px-4 text-[15px] hover:bg-muted pointer-coarse:min-h-11 {marked
-								? data.topic
-									? 'border-(--tone) bg-muted'
-									: 'xl:border-(--tone) xl:bg-muted'
-								: ''}"
+							class="flex min-h-12 items-center gap-3 border-l-[3px] border-transparent px-4 text-[15px] hover:bg-muted pointer-coarse:min-h-11 {topicRowClass(
+								marked
+							)}"
 						>
 							<span
 								class="size-[9px] shrink-0 rounded-full"
@@ -287,8 +304,9 @@
 								<DropdownMenu.Content align="end">
 									{#each data.otherCourses as c (c.id)}
 										<DropdownMenu.Item
-											onSelect={() => submitForm(moveForm, { fields: { courseId: c.id } })}
-											>{c.name}</DropdownMenu.Item
+											onSelect={() => {
+												submitForm(moveForm, { fields: { courseId: c.id } });
+											}}>{c.name}</DropdownMenu.Item
 										>
 									{/each}
 								</DropdownMenu.Content>
@@ -297,7 +315,9 @@
 						{#if wide.current}
 							{@render menu(
 								'Topic actions',
-								() => submitDelete('topic', shown.id, shown.name),
+								() => {
+									submitDelete('topic', shown.id, shown.name);
+								},
 								'Delete Topic'
 							)}
 						{/if}
@@ -327,8 +347,12 @@
 								<DragGrip
 									label={lesson.title}
 									class="w-7 self-stretch"
-									onstart={(event: PointerEvent) => lessonDrag.start(event, lesson.id)}
-									onmove={(direction: 'up' | 'down') => stepLesson(i, direction)}
+									onstart={(event: PointerEvent) => {
+										lessonDrag.start(event, lesson.id);
+									}}
+									onmove={(direction: 'up' | 'down') => {
+										stepLesson(i, direction);
+									}}
 								/>
 							{/if}
 							<span class="w-5 shrink-0 text-[13px] text-muted-foreground tabular-nums">

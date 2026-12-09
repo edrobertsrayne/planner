@@ -30,7 +30,7 @@
 //   owner.ts        a Link's or an Attachment's one owner, a Lesson or a Class
 //   refused.ts      the one refusal every write leaves by, and the kind→status table
 
-export type { PlacementMoved, WriteReport } from './derive';
+export type { Db, PlacementMoved, WriteReport } from './derive';
 
 export type { LessonStatus } from '$lib/lesson-status';
 
@@ -96,13 +96,21 @@ export {
 	type EventOccurrence
 } from './events';
 
-export { blockDay, blockSlot, blockSlots, unblockDay, unblockSlot } from './disruptions';
+export {
+	blockDay,
+	blockSlot,
+	blockSlots,
+	blockedDayOn,
+	listBlockedDays,
+	unblockDay,
+	unblockSlot
+} from './disruptions';
 
 export { clearCover, coverChoices, coverDetail, discardBlankCover, setCover } from './cover';
 
 export { movePlacement, placeLesson, placementAdmission, removePlacement } from './placement';
 
-export { replaceTerms } from './terms';
+export { listTerms, replaceTerms } from './terms';
 
 export {
 	bellOf,
@@ -160,6 +168,7 @@ export {
 	createLesson,
 	deleteLesson,
 	editLesson,
+	lessonById,
 	lessonDetail,
 	lessonsOf,
 	moveLesson,

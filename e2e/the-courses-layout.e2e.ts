@@ -1,7 +1,9 @@
 import { test, expect, devices } from '@playwright/test';
 import { expectNoHorizontalScroll, login, openCourse, resetTo } from './helpers.ts';
 
-test.beforeAll(() => resetTo('standard'));
+test.beforeAll(() => {
+	resetTo('standard');
+});
 
 // The Courses screen and the Course page at each size. Touch mode: Playwright's Chromium matches
 // `(pointer: coarse)` as soon as `hasTouch` is true; `isMobile` is not needed. Each describe sets

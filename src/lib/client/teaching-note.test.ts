@@ -145,9 +145,11 @@ describe('flush on exit', () => {
 		);
 
 		h.notes.edit(occasionA, 'gone in a second');
-		const returned = h.notes.flush();
+		// Read through `unknown`: `flush` is typed `void`, which a Promise-returning function would
+		// still satisfy, so only the value says the page-unload path has nothing to wait on.
+		const flush: () => unknown = h.notes.flush;
 
-		expect(returned).toBeUndefined();
+		expect(flush()).toBeUndefined();
 		expect(h.write).toHaveBeenCalledTimes(1);
 	});
 
@@ -271,7 +273,7 @@ describe('confirmed saves clear the draft', () => {
 	});
 
 	test('a successful write clears the draft even once another Session is open', async () => {
-		const deferreds: Array<(outcome: Promise<void>) => void> = [];
+		const deferreds: ((outcome: Promise<void>) => void)[] = [];
 		const h = harness(
 			() =>
 				new Promise<void>((resolve, reject) => {
@@ -313,7 +315,7 @@ describe('confirmed saves clear the draft', () => {
 
 describe('writes settling out of order', () => {
 	function deferredHarness() {
-		const resolvers: Array<(outcome: Promise<void>) => void> = [];
+		const resolvers: ((outcome: Promise<void>) => void)[] = [];
 		return {
 			h: harness(
 				() =>
@@ -323,7 +325,9 @@ describe('writes settling out of order', () => {
 						});
 					})
 			),
-			settle: (n: number, outcome: Promise<void>) => resolvers[n](outcome)
+			settle: (n: number, outcome: Promise<void>) => {
+				resolvers[n](outcome);
+			}
 		};
 	}
 

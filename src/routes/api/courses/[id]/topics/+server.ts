@@ -4,7 +4,7 @@ import { apiRoute, notFound, readJson, stringField } from '$lib/server/api-helpe
 import { courseById, topicsOf, createTopic } from '$lib/server/planner';
 import type { RequestHandler } from './$types';
 
-export const GET: RequestHandler = apiRoute(async (event) => {
+export const GET: RequestHandler = apiRoute((event) => {
 	if (!courseById(db, event.params.id)) notFound('Course not found.');
 
 	const topics = topicsOf(db, event.params.id);

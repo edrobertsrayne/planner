@@ -34,7 +34,11 @@ type ClassRow = ReturnType<typeof listClasses>[number];
 
 // The Cover recorded for an Absence's Slot (ADR-0030): the Lesson the teacher set, opened in the
 // Lesson editor. `id` is the Cover itself, for clearing it.
-export type CoverRef = { id: string; lessonId: string; title: string };
+export interface CoverRef {
+	id: string;
+	lessonId: string;
+	title: string;
+}
 
 // Every Cover, keyed by its occasion, for the Agenda and the Calendar to read back.
 function coversByOccasion(db: Db): Map<string, CoverRef> {
@@ -56,15 +60,15 @@ function coversByOccasion(db: Db): Map<string, CoverRef> {
 }
 
 // What a Blocked Slot row carries: whether the block is an Absence, and the Cover set for it.
-export type BlockedRow = {
+export interface BlockedRow {
 	id: string;
 	note: string | null;
 	absent: boolean;
 	cover: CoverRef | null;
-};
+}
 
 // One Class and Slot an absent Blocked Day takes, listed in its Agenda panel with its Cover.
-export type AbsentLine = {
+export interface AbsentLine {
 	classId: string;
 	classLabel: string;
 	tone: number;
@@ -73,15 +77,15 @@ export type AbsentLine = {
 	slotId: string;
 	room: string | null;
 	cover: CoverRef | null;
-};
-type Batch = {
+}
+interface Batch {
 	cls: ClassRow;
 	result: ScheduleResult;
 	// Every occasion this Class's schedule fills from a Placement, keyed `date|period`: the one
 	// fact the Calendar needs to keep a day menu's Place line off an occasion that is already
 	// Placed, without guessing from the Lesson's Topic.
 	placed: Set<string>;
-};
+}
 
 // Every Class's schedule for one derived view. The Calendar and the Class list are loaded once for
 // the whole batch rather than re-read per Class.
@@ -278,12 +282,12 @@ export function agenda(
 // The Blocked Days from `from` to `to`. One out of every Term reads as the holiday, as on the
 // Calendar, so it is left out.
 // An Absence also lists the Class and Slot it takes, each with its Cover (ADR-0030).
-export type AgendaBlockedDay = {
+export interface AgendaBlockedDay {
 	date: string;
 	note: string | null;
 	absent: boolean;
 	lines: AbsentLine[];
-};
+}
 
 function blockedDaysBetween(
 	db: Db,
@@ -300,7 +304,7 @@ function blockedDaysBetween(
 			date,
 			note,
 			absent,
-			lines: absent ? absentLines(cal, classById, covers, rooms, date) : []
+			lines: absent ? absentLines(cal, date, { classes: classById, covers, rooms }) : []
 		}))
 		.sort((a, b) => a.date.localeCompare(b.date));
 }
@@ -348,10 +352,16 @@ function blockedSlotOccasions(
 // The Class and Slot an absent Blocked Day takes on `date`, in Period order, each with its Cover.
 function absentLines(
 	cal: Calendar,
-	classes: Map<string, ClassRow>,
-	covers: Map<string, CoverRef>,
-	rooms: Map<string, string>,
-	date: string
+	date: string,
+	{
+		classes,
+		covers,
+		rooms
+	}: {
+		classes: Map<string, ClassRow>;
+		covers: Map<string, CoverRef>;
+		rooms: Map<string, string>;
+	}
 ): AbsentLine[] {
 	return timetabledSlots(cal)
 		.filter((slot) => slot.date === date)
@@ -446,7 +456,7 @@ export function agendaLookBackEvents(db: Db, { today }: { today: string }): Even
 }
 
 // What every cell carries, whatever it shows.
-type CalendarCellBase = {
+interface CalendarCellBase {
 	date: string;
 	// Dated before `today`: the record, not the plan. A past cell is never blocked for being past.
 	past: boolean;
@@ -460,7 +470,7 @@ type CalendarCellBase = {
 	// is the engine's `Run`'s — the cell only passes its list through. A recorded Session on a
 	// position no Slot holds any more has none: there is no Slot left to block.
 	slotIds: string[];
-};
+}
 
 // What one position on the Calendar shows: a Lesson, an Open Slot, or a removal. The variant is
 // the cell's truth — a removed cell has no Lesson and an Open Slot has no removal — so nothing
@@ -583,7 +593,7 @@ function uncoveredCells({
 					(slotBlock?.kind === 'slot' ? slotBlock.note : null),
 				blockedDayId: dayBlock?.kind === 'day' ? dayBlock.id : null,
 				blockedSlotId: slotBlock?.kind === 'slot' ? slotBlock.id : null,
-				absent: Boolean(dayBlock?.absent || slotBlock?.absent),
+				absent: dayBlock?.absent === true || slotBlock?.absent === true,
 				cover: covers.get(`${cls.id}|${slot.date}|${slot.slotId}`) ?? null
 			}
 		];
@@ -653,13 +663,15 @@ export function calendarWeek(
 	);
 
 	const dayBlocks = new Map(cal.blockedDays.map((day) => [day.date, day]));
+	const dayKind = (date: string): DayKind => {
+		if (!inAnyTerm(cal.terms, date)) return 'holiday';
+		if (dayBlocks.has(date)) return 'blocked';
+		return 'teaching';
+	};
 	return {
 		weekCommencing,
 		letter: week.letter,
-		days: dates.map((date) => ({
-			date,
-			kind: !inAnyTerm(cal.terms, date) ? 'holiday' : dayBlocks.has(date) ? 'blocked' : 'teaching'
-		})),
+		days: dates.map((date) => ({ date, kind: dayKind(date) })),
 		cells,
 		events: eventOccurrences(db, { from: dates[0], to: dates[4] }),
 		blockedDays: dates.flatMap((date) => {

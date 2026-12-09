@@ -9,13 +9,13 @@
 	import { Button } from '$lib/ui';
 	import { earlierNote, notesByDate, openDate, type DateCard } from './notes-by-date';
 
-	type Occurrence = {
+	interface Occurrence {
 		date: string;
 		position: number;
 		scheduleId: string | null;
 		room: string | null;
 		note: string | null;
-	};
+	}
 
 	let {
 		eventId,
@@ -53,7 +53,7 @@
 	let picked = $state<string | null>(focus);
 	const date = $derived(openDate(cards, today, picked));
 	const index = $derived(cards.findIndex((c) => c.date === date));
-	const card = $derived(cards[index]);
+	const card = $derived(index >= 0 ? cards[index] : undefined);
 	const earlier = $derived(date ? earlierNote(cards, date) : null);
 	const next = $derived(openDate(cards, today, null));
 

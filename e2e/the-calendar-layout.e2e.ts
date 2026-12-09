@@ -10,7 +10,9 @@ import {
 	runFixture
 } from './helpers.ts';
 
-test.beforeAll(() => resetTo('standard'));
+test.beforeAll(() => {
+	resetTo('standard');
+});
 
 // The Calendar grid at each size. Touch mode: Playwright's Chromium matches `(pointer: coarse)` as
 // soon as `hasTouch` is true; `isMobile` is not needed. Each describe sets its size and pointer

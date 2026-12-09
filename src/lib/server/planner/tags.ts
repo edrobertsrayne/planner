@@ -74,7 +74,12 @@ export function attachTag(
 	// The Tag row and its lesson_tag attachment are one write: if the attachment fails, the Tag
 	// it would have left behind is rolled back with it.
 	return inTransaction(db.$client, () => {
-		const [existing] = db.select().from(schema.tag).where(sameName(schema.tag.name, trimmed)).all();
+		const existing = db
+			.select()
+			.from(schema.tag)
+			.where(sameName(schema.tag.name, trimmed))
+			.all()
+			.at(0);
 		const tagRow = existing ?? db.insert(schema.tag).values({ name: trimmed }).returning().all()[0];
 
 		db.insert(schema.lessonTag).values({ lessonId, tagId: tagRow.id }).onConflictDoNothing().run();

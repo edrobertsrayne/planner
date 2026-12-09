@@ -6,7 +6,9 @@ import { jsonAs, BEARER, resetTo } from '../helpers.ts';
 // list order, PATCH's partial semantics, and the null-topicId detach that makes a Standalone
 // Lesson (ADR-0015). Detach is two-way (ADR-0026): a Standalone Lesson can be filed in a Topic again.
 
-test.beforeAll(() => resetTo('standard'));
+test.beforeAll(() => {
+	resetTo('standard');
+});
 
 test.describe.serial('the Lesson endpoints', () => {
 	let page: Page;

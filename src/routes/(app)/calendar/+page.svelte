@@ -342,19 +342,23 @@
 											<DropdownMenu.Group>
 												{#if blockedDay}
 													<DropdownMenu.Item
-														onSelect={() => dayMenuAct('?/unblockDay', 'date', blockedDay.date)}
-														>Unblock day</DropdownMenu.Item
+														onSelect={() => {
+															dayMenuAct('?/unblockDay', 'date', blockedDay.date);
+														}}>Unblock day</DropdownMenu.Item
 													>
 												{:else}
-													<DropdownMenu.Item onSelect={() => dayMenuAct('?/blockDay', 'date', date)}
-														>Block day</DropdownMenu.Item
+													<DropdownMenu.Item
+														onSelect={() => {
+															dayMenuAct('?/blockDay', 'date', date);
+														}}>Block day</DropdownMenu.Item
 													>
 													<DropdownMenu.Item
-														onSelect={() =>
+														onSelect={() => {
 															submitForm(dayMenuForm, {
 																action: '?/blockDay',
 																fields: { date, absent: 'on' }
-															})}>Block day as Absence</DropdownMenu.Item
+															});
+														}}>Block day as Absence</DropdownMenu.Item
 													>
 												{/if}
 											</DropdownMenu.Group>
@@ -370,7 +374,9 @@
 														{@const cover = slot.cover}
 														{#if cover}
 															<DropdownMenu.Item
-																onSelect={() => dayMenuAct('?/clearCover', 'id', cover.id)}
+																onSelect={() => {
+																	dayMenuAct('?/clearCover', 'id', cover.id);
+																}}
 																>Clear cover for {slot.classLabel}, P{slot.period}</DropdownMenu.Item
 															>
 														{:else}
@@ -442,8 +448,9 @@
 													>
 													{#each blockedSlots as slot (slot.blockedSlotId)}
 														<DropdownMenu.Item
-															onSelect={() => dayMenuAct('?/unblockSlot', 'id', slot.blockedSlotId)}
-															>Unblock {slot.classLabel}, P{slot.period}</DropdownMenu.Item
+															onSelect={() => {
+																dayMenuAct('?/unblockSlot', 'id', slot.blockedSlotId);
+															}}>Unblock {slot.classLabel}, P{slot.period}</DropdownMenu.Item
 														>
 													{/each}
 												</DropdownMenu.Group>

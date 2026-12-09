@@ -1,7 +1,9 @@
 import { test, expect } from '@playwright/test';
 import { jsonAs, resetTo } from './helpers.ts';
 
-test.beforeAll(() => resetTo('empty'));
+test.beforeAll(() => {
+	resetTo('empty');
+});
 
 // Static files are served before the hooks run, so a signed-out phone can still fetch the manifest
 // and every icon it names (#437).

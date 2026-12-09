@@ -446,7 +446,9 @@ changed; a save that changes nothing re-derives nothing. `400` refusals, first o
 - `Terms cannot overlap or touch: one closes 2027-06-07, the next opens 2027-06-07.`
 
 A non-array `terms` is treated as an empty list (so the six-Terms refusal applies); an element that
-is not an object is `400 The "terms" field must be an array of Term objects.`
+is not an object, or whose `opens` or `closes` is not a string, is
+`400 The "terms" field must be an array of Term objects.` This type check runs before the refusals
+above.
 
 There is no POST or DELETE: a Term is never created or removed on its own.
 

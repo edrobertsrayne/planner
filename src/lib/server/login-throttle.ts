@@ -51,7 +51,7 @@ export function createSignInThrottle({
 				return 'failed' as const;
 			});
 			// A throw is the caller's to see; the turn after it still runs.
-			queue = turn.catch(() => {});
+			queue = turn.catch(() => undefined);
 			return turn;
 		}
 	};

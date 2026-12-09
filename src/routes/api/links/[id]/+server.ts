@@ -17,7 +17,7 @@ export const PATCH: RequestHandler = apiRoute(async (event) => {
 	return json(updateLink(db, { id: event.params.id, url, label }));
 });
 
-export const DELETE: RequestHandler = apiRoute(async (event) => {
+export const DELETE: RequestHandler = apiRoute((event) => {
 	const result = deleteLink(db, { id: event.params.id });
 	if (!result) notFound('Link not found.');
 

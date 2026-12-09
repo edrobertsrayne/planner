@@ -90,8 +90,7 @@ export function attachmentsOf(db: Db, owner: Owner) {
 // built, so a miss — including a traversal payload that matches no row — 404s before the
 // on-disk path, which is derived only from the row's own id, ever exists.
 export function attachmentById(db: Db, id: string) {
-	const [row] = db.select().from(schema.attachment).where(eq(schema.attachment.id, id)).all();
-	return row;
+	return db.select().from(schema.attachment).where(eq(schema.attachment.id, id)).all().at(0);
 }
 
 // Removes the files behind Attachment rows: the one cleanup a direct delete, a Lesson or Class
@@ -111,7 +110,12 @@ export function removeAttachmentFiles(dir: string, ids: readonly string[]): void
 // unlike create, where a row must never exist without its file, a delete's file is a trailing
 // cleanup of something no longer referenced.
 export function deleteAttachment(db: Db, id: string, dir: string) {
-	const [row] = db.delete(schema.attachment).where(eq(schema.attachment.id, id)).returning().all();
+	const row = db
+		.delete(schema.attachment)
+		.where(eq(schema.attachment.id, id))
+		.returning()
+		.all()
+		.at(0);
 	if (!row) return undefined;
 	removeAttachmentFiles(dir, [row.id]);
 	return row;

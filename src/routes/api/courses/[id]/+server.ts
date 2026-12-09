@@ -4,7 +4,7 @@ import { apiRoute, notFound, readJson, stringField } from '$lib/server/api-helpe
 import { courseById, renameCourse, deleteCourse } from '$lib/server/planner';
 import type { RequestHandler } from './$types';
 
-export const GET: RequestHandler = apiRoute(async (event) => {
+export const GET: RequestHandler = apiRoute((event) => {
 	const record = courseById(db, event.params.id) ?? notFound('Course not found.');
 
 	return json({ id: record.id, name: record.name });
@@ -29,7 +29,7 @@ export const PATCH: RequestHandler = apiRoute(async (event) => {
 
 // A delete that needs a confirm is the seam's `unconfirmed` refusal, which the wrapper answers
 // 409; the API never confirms.
-export const DELETE: RequestHandler = apiRoute(async (event) => {
+export const DELETE: RequestHandler = apiRoute((event) => {
 	const result = deleteCourse(db, event.params.id);
 
 	if (!result) notFound('Course not found.');

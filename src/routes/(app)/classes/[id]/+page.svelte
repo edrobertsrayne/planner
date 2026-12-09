@@ -5,6 +5,7 @@
 	import { page } from '$app/state';
 	import { MediaQuery } from 'svelte/reactivity';
 	import TrashIcon from '@lucide/svelte/icons/trash-2';
+	import { asAtOptions as asAtOptionsOf } from '$lib/as-at';
 	import { classTone } from '$lib/class-tone';
 	import { useBack } from '$lib/client/back.svelte';
 	import BackButton from '$lib/components/back-button.svelte';
@@ -66,20 +67,14 @@
 	// Named stops: start of year, today, and every date this Class's own Slots start or stop
 	// holding — the "Timetable as at" control's job is to make those, plus any date at all, a
 	// first-class position to view or edit from (issue #93).
-	const asAtOptions = $derived.by(() => {
-		const dates = [data.today, data.yearStart, data.on];
-		for (const s of data.datedSlots) dates.push(s.holdsFrom, s.holdsTo);
-		const unique = dates.filter((d, i): d is string => d !== null && dates.indexOf(d) === i);
-		return unique.sort().map((date) => ({
-			value: date,
-			label:
-				date === data.yearStart
-					? `Start of year — ${formatDate(date)}`
-					: date === data.today
-						? `Today — ${formatDate(date)}`
-						: formatDate(date)
-		}));
-	});
+	const asAtOptions = $derived(
+		asAtOptionsOf({
+			today: data.today,
+			yearStart: data.yearStart,
+			on: data.on,
+			dated: data.datedSlots
+		})
+	);
 
 	// A date before today shows what was taught, and is never editable (ADR-0006, amended).
 	const isPast = $derived(data.on < data.today);
@@ -242,7 +237,9 @@
 						<ToggleGroup.Root
 							aria-labelledby="class-schedule"
 							value={schedule.id}
-							onValueChange={(v: string) => submitForm(scheduleForm, { fields: { scheduleId: v } })}
+							onValueChange={(v: string) => {
+								submitForm(scheduleForm, { fields: { scheduleId: v } });
+							}}
 						>
 							{#each data.schedules as s (s.id)}
 								<ToggleGroup.Item value={s.id}>{s.name}</ToggleGroup.Item>

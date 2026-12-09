@@ -24,6 +24,12 @@ export function lessonsOf(db: Db, topicId: string) {
 		.all();
 }
 
+// The Lesson the id names, or undefined — the door's existence check before it reads a Lesson's
+// Links, in the shape `topicById` gives a Topic.
+export function lessonById(db: Db, id: string) {
+	return db.select().from(schema.lesson).where(eq(schema.lesson.id, id)).all().at(0);
+}
+
 // Where a new Lesson lands in its Topic's order (ADR-0026: Lessons, unlike Topics, are explicitly
 // ordered) — at the end, both for a new Lesson and for one moved in from another Topic.
 const endOfTopic = (db: Db, topicId: string) =>
@@ -82,12 +88,12 @@ export type LessonDetail = typeof schema.lesson.$inferSelect & {
 };
 
 export function lessonDetail(db: Db, id: string): LessonDetail | null {
-	const [row] = db.select().from(schema.lesson).where(eq(schema.lesson.id, id)).all();
+	const row = db.select().from(schema.lesson).where(eq(schema.lesson.id, id)).all().at(0);
 	if (!row) return null;
 
 	// Readiness stays out: a Lesson is shared by every Class, and Readiness belongs to one pairing
 	// of Lesson and Class (ADR-0014).
-	const [topic] = row.topicId
+	const topic = row.topicId
 		? db
 				.select({
 					id: schema.topic.id,
@@ -97,14 +103,16 @@ export function lessonDetail(db: Db, id: string): LessonDetail | null {
 				.from(schema.topic)
 				.where(eq(schema.topic.id, row.topicId))
 				.all()
-		: [];
-	const [course] = topic
+				.at(0)
+		: undefined;
+	const course = topic
 		? db
 				.select({ id: schema.course.id, name: schema.course.name })
 				.from(schema.course)
 				.where(eq(schema.course.id, topic.courseId))
 				.all()
-		: [];
+				.at(0)
+		: undefined;
 
 	return {
 		...row,
@@ -119,13 +127,13 @@ export function lessonDetail(db: Db, id: string): LessonDetail | null {
 // One change to one Lesson. The change names any of title, body, Length, status and Topic; a field
 // it does not name keeps its value, and a `null` Topic is Detach. Every door that writes a Lesson
 // calls this, so the Lesson editor and the API give the same answer to the same change (#356).
-export type LessonChange = {
+export interface LessonChange {
 	title?: string;
 	body?: string | null;
 	length?: number;
 	status?: string;
 	topicId?: string | null;
-};
+}
 
 // The rules for the change, all here:
 // - The field rules in fields.ts run on each field the change names.
@@ -143,7 +151,7 @@ export function editLesson(
 	db: Db,
 	{ id, change, today }: { id: string; change: LessonChange; today: string }
 ): ({ lesson: typeof schema.lesson.$inferSelect } & WriteReport) | undefined {
-	const [row] = db.select().from(schema.lesson).where(eq(schema.lesson.id, id)).all();
+	const row = db.select().from(schema.lesson).where(eq(schema.lesson.id, id)).all().at(0);
 	if (!row) return undefined;
 
 	const next: Partial<typeof schema.lesson.$inferInsert> = {};
@@ -156,11 +164,12 @@ export function editLesson(
 	const moves = topicId !== undefined && topicId !== row.topicId;
 	if (moves && topicId !== null) {
 		requireRow(db, schema.topic, topicId, 'Topic not found.');
-		const [coveredBy] = db
+		const coveredBy = db
 			.select({ id: schema.cover.id })
 			.from(schema.cover)
 			.where(eq(schema.cover.lessonId, id))
-			.all();
+			.all()
+			.at(0);
 		if (coveredBy) {
 			throw new Refused(
 				'conflict',
@@ -240,7 +249,7 @@ export function deleteLesson(
 		confirmed = false
 	}: { id: string; today: string; dir: string; confirmed?: boolean }
 ): ({ lesson: typeof schema.lesson.$inferSelect } & WriteReport) | undefined {
-	const [row] = db.select().from(schema.lesson).where(eq(schema.lesson.id, id)).all();
+	const row = db.select().from(schema.lesson).where(eq(schema.lesson.id, id)).all().at(0);
 	if (!row) return undefined;
 
 	if (classesTaughtLesson(db, { lessonId: id, today }).length > 0) {
@@ -250,11 +259,12 @@ export function deleteLesson(
 		);
 	}
 
-	const [placedBy] = db
+	const placedBy = db
 		.select({ id: schema.placement.id })
 		.from(schema.placement)
 		.where(eq(schema.placement.lessonId, id))
-		.all();
+		.all()
+		.at(0);
 	if (placedBy) {
 		throw new Refused(
 			'conflict',
@@ -262,11 +272,12 @@ export function deleteLesson(
 		);
 	}
 
-	const [coveredBy] = db
+	const coveredBy = db
 		.select({ id: schema.cover.id })
 		.from(schema.cover)
 		.where(eq(schema.cover.lessonId, id))
-		.all();
+		.all()
+		.at(0);
 	if (coveredBy) {
 		throw new Refused(
 			'conflict',

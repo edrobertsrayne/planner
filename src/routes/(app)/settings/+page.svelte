@@ -150,8 +150,9 @@
 							value={data.key.token}
 							aria-label="API key"
 							class="flex-1 bg-muted font-mono text-sm"
-							onfocus={(e: FocusEvent & { currentTarget: HTMLInputElement }) =>
-								e.currentTarget.select()}
+							onfocus={(e: FocusEvent & { currentTarget: HTMLInputElement }) => {
+								e.currentTarget.select();
+							}}
 						/>
 						<Button
 							type="button"

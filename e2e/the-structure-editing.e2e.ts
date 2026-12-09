@@ -19,7 +19,9 @@ import {
 // `Revision carousel` (with its Tag, Link and Attachment) behind, and undoes everything else it
 // makes.
 
-test.beforeAll(() => resetTo('standard'));
+test.beforeAll(() => {
+	resetTo('standard');
+});
 
 test.describe('the Course and Topic editors', () => {
 	test.use({ viewport: { width: 1280, height: 720 } });

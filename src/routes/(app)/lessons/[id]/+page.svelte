@@ -6,6 +6,7 @@
 	import BackButton from '$lib/components/back-button.svelte';
 	import { createDeleteAsk } from '$lib/client/confirm-delete.svelte';
 	import { failureReason, hasReport, reportOfResult, submitForm } from '$lib/client/enhance';
+	import { text } from '$lib/form';
 	import { STATUS_LABEL } from '$lib/lesson-status';
 	import { toast } from '$lib/ui/toast';
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
@@ -46,7 +47,7 @@
 	// saved is never taken for nothing; the seam judges the saved Lesson again before it deletes.
 	async function leave() {
 		const cover = data.cover;
-		if (cover && lessonForm && !String(new FormData(lessonForm).get('body') ?? '').trim()) {
+		if (cover && lessonForm && !text(new FormData(lessonForm), 'body').trim()) {
 			await fetch('?/discardCover', {
 				method: 'POST',
 				body: new URLSearchParams({ coverId: cover.id }),
@@ -65,7 +66,10 @@
 		if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
 		if (!saving || !to || willUnload) return;
 		cancel();
-		void saving.then(() => (type === 'popstate' ? history.go(delta) : goto(to.url)));
+		void saving.then(() => {
+			if (type === 'popstate') history.go(delta);
+			else void goto(to.url);
+		});
 	});
 	const saveLesson: SubmitFunction = () => {
 		let saved: () => void;
@@ -106,9 +110,13 @@
 		}
 	});
 	onMount(() => {
-		const flush = () => saver.flush();
+		const flush = () => {
+			saver.flush();
+		};
 		window.addEventListener('pagehide', flush);
-		return () => window.removeEventListener('pagehide', flush);
+		return () => {
+			window.removeEventListener('pagehide', flush);
+		};
 	});
 
 	// A Lesson that a Sequence holds asks first. The action answers with `needsConfirm` and the
@@ -130,7 +138,7 @@
 		}
 	}
 	const deleter = createDeleteAsk(
-		(data) => ({ id: String(data.get('id') ?? ''), name: 'this Lesson' }),
+		(data) => ({ id: text(data, 'id'), name: 'this Lesson' }),
 		settleDelete
 	);
 	const onConfirmed: SubmitFunction =
@@ -265,7 +273,9 @@
 							aria-label="Lesson title"
 							class="h-auto w-full border-0 bg-transparent px-0 py-1 text-2xl font-semibold tracking-tight shadow-none focus-visible:ring-0 max-lg:order-1 md:text-2xl"
 							placeholder="Lesson title…"
-							oninput={() => saver.edited()}
+							oninput={() => {
+								saver.edited();
+							}}
 							onblur={(e: Event & { currentTarget: { form: HTMLFormElement | null } }) =>
 								e.currentTarget.form?.requestSubmit()}
 						/>
@@ -277,7 +287,9 @@
 								placeholder="Objectives, what to set up, what went wrong last time…"
 								toolbarClass="sticky top-[68px] z-[5] bg-muted md:top-3 before:absolute before:-inset-x-px before:-top-3 before:h-3 before:bg-background before:content-['']"
 								bodyClass="min-h-[28rem] overflow-visible"
-								onchange={() => saver.edited()}
+								onchange={() => {
+									saver.edited();
+								}}
 								onblur={() => lessonForm?.requestSubmit()}
 							/>
 						</div>
@@ -325,7 +337,7 @@
 								<span class="text-muted-foreground">Periods</span>
 							</div>
 
-							{#if data.lesson.topic || data.topicChoices.some((g) => g.topics.length)}
+							{#if data.lesson.topic ?? data.topicChoices.some((g) => g.topics.length)}
 								<label for="lesson-topic" class="text-muted-foreground">Topic</label>
 								<form
 									method="POST"

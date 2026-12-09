@@ -49,7 +49,9 @@ describe('setClock', () => {
 	});
 
 	test('refuses an instant it cannot read, rather than running on the real day', () => {
-		expect(() => setClock('next Wednesday')).toThrow('PLANNER_NOW');
+		expect(() => {
+			setClock('next Wednesday');
+		}).toThrow('PLANNER_NOW');
 	});
 });
 

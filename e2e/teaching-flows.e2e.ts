@@ -14,7 +14,9 @@ import {
 
 // Logs in as the one user that resetTo('standard') creates, and reads the standard state (see
 // `reset` in scripts/e2e-fixtures.ts).
-test.beforeAll(() => resetTo('standard'));
+test.beforeAll(() => {
+	resetTo('standard');
+});
 
 async function openSessionAndExpect(page: Page) {
 	await expect(page.getByRole('button', { name: 'Back' })).toBeVisible();

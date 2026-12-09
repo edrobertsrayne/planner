@@ -15,7 +15,9 @@ function header(name: string, size: number): Uint8Array {
 	if (name.length > 100) throw new Error(`Tar entry name too long: ${name}`);
 	if (size > MAX_SIZE) throw new Error(`Tar entry too large: ${name}`);
 	const block = new Uint8Array(BLOCK);
-	const put = (offset: number, text: string) => block.set(encoder.encode(text), offset);
+	const put = (offset: number, text: string) => {
+		block.set(encoder.encode(text), offset);
+	};
 
 	put(0, name);
 	put(100, '0000644\0');
@@ -53,9 +55,9 @@ export function tarLength(sizes: number[]): number {
  * header is the size the caller measured; a file that has changed length since is a fault, not
  * something to paper over.
  */
-export async function* tarChunks(
+export function* tarChunks(
 	entries: { name: string; size: number; fd: number }[]
-): AsyncGenerator<Uint8Array, void> {
+): Generator<Uint8Array, void> {
 	for (const entry of entries) {
 		yield header(entry.name, entry.size);
 		let sent = 0;

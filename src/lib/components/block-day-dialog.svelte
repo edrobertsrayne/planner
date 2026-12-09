@@ -10,14 +10,14 @@
 	// through the bound date, as BlockSlotDialog is: `date` null is closed. Unlike a Blocked Slot a
 	// Blocked Day's note is optional. The one cause recorded is whether it is an Absence (ADR-0030).
 	// `lessons` is the page's count of the day's rows, so the dialog can say how much moves.
-	let { date = $bindable(null), lessons }: { date: string | null; lessons: number } = $props();
+	let { date = $bindable(null), lessons }: { date?: string | null; lessons: number } = $props();
 
 	const label = $derived(date ? `Block ${formatWeekday(date)}` : '');
 
 	// A refusal (a stale tab, a day already blocked) is named under the field, kept with the date
 	// it answers so it never outlives its form.
 	let refusal = $state<{ date: string; message: string } | null>(null);
-	const error = $derived(refusal && refusal.date === date ? refusal.message : null);
+	const error = $derived(refusal?.date === date ? refusal.message : null);
 </script>
 
 <Dialog.Root

@@ -386,12 +386,13 @@ describe('the Session panel', () => {
 		const occasion = { classId: classA.id, date: '2026-09-03', period: 5 };
 
 		refused(
-			() =>
+			() => {
 				writeTeachingNote(db, {
 					...occasion,
 					lessonId: 'les_none',
 					note: 'covered by a colleague'
-				}),
+				});
+			},
 			'invalid',
 			'An Open Slot has no Lesson to write a note on.'
 		);
@@ -406,7 +407,9 @@ describe('the Session panel', () => {
 		const occasion = { classId: classA.id, date: '2026-09-03', period: 5 };
 
 		refused(
-			() => writeTeachingNote(db, { ...occasion, lessonId: 'les_other', note: 'wrong Lesson' }),
+			() => {
+				writeTeachingNote(db, { ...occasion, lessonId: 'les_other', note: 'wrong Lesson' });
+			},
 			'invalid',
 			'This Session now has a different Lesson. Reload to see it.'
 		);

@@ -28,9 +28,13 @@
 		}
 	});
 	onMount(() => {
-		const flush = () => saver.flush();
+		const flush = () => {
+			saver.flush();
+		};
 		window.addEventListener('pagehide', flush);
-		return () => window.removeEventListener('pagehide', flush);
+		return () => {
+			window.removeEventListener('pagehide', flush);
+		};
 	});
 
 	// The editor holds the note, so the form is never reset under it.
@@ -50,7 +54,9 @@
 		label="Class note"
 		placeholder="The room, routines, groupings, what is due this term…"
 		bodyClass="min-h-[28rem]"
-		onchange={() => saver.edited()}
+		onchange={() => {
+			saver.edited();
+		}}
 		onblur={() => form?.requestSubmit()}
 	/>
 </form>

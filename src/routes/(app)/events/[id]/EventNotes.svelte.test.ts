@@ -4,17 +4,19 @@ import EventNotes from './EventNotes.svelte';
 
 const occ = (
 	date: string,
-	note: string | null = null,
-	position = 5,
-	room: string | null = null,
-	scheduleId: string | null = null
-) => ({ date, position, scheduleId, room, note });
+	extra: Partial<{
+		note: string | null;
+		position: number;
+		room: string | null;
+		scheduleId: string | null;
+	}> = {}
+) => ({ date, position: 5, scheduleId: null, room: null, note: null, ...extra });
 
 const occurrences = [
-	occ('2026-10-07', 'Set up the group'),
-	occ('2026-10-21', 'Agreed weekly check-ins'),
-	occ('2026-11-04', null, 5, 'S4'),
-	occ('2026-11-18', 'Bring the tracker')
+	occ('2026-10-07', { note: 'Set up the group' }),
+	occ('2026-10-21', { note: 'Agreed weekly check-ins' }),
+	occ('2026-11-04', { room: 'S4' }),
+	occ('2026-11-18', { note: 'Bring the tracker' })
 ];
 
 const props = {
@@ -40,7 +42,7 @@ describe('the Event Notes tab', () => {
 			.getByRole('combobox', { name: 'Date' })
 			.getByRole('option')
 			.elements()
-			.map((e) => e.textContent?.trim());
+			.map((e) => e.textContent.trim());
 		expect(labels).toEqual(['● Wed 7 Oct', '● Wed 21 Oct', '○ Wed 4 Nov · next', '● Wed 18 Nov']);
 	});
 

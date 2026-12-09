@@ -103,7 +103,9 @@ describe('the Session panel', () => {
 		await expect.element(tick).toBeChecked();
 		const [url, init] = fetched.mock.calls.find(([, init]) => init?.method === 'POST')!;
 		expect(url).toBe('/session/readiness');
-		expect(JSON.parse(String(init?.body))).toEqual({
+		const body = init?.body;
+		if (typeof body !== 'string') throw new Error('expected a string request body');
+		expect(JSON.parse(body)).toEqual({
 			...occasion,
 			lessonId: 'lesson-1',
 			ready: true
@@ -378,14 +380,18 @@ describe('the Session panel', () => {
 		// The editor's own content, read straight off the DOM: the note is markdown, so its text
 		// is what the teacher sees in the box, not the payload's string.
 		const noteText = () =>
-			screen.container.querySelector('[aria-label="How it went"]')?.textContent?.trim();
-		await vi.waitFor(() => expect(noteText()).toBe('Ratio tables went well'));
+			screen.container.querySelector('[aria-label="How it went"]')?.textContent.trim();
+		await vi.waitFor(() => {
+			expect(noteText()).toBe('Ratio tables went well');
+		});
 
 		await screen.getByText('Place a Lesson').click();
 		await screen.getByRole('textbox', { name: 'Lesson title' }).fill('Assembly');
 		await screen.getByRole('button', { name: 'Place' }).click();
 
 		await expect.element(screen.getByRole('heading', { name: 'Assembly' })).toBeVisible();
-		await vi.waitFor(() => expect(noteText()).toBe(''));
+		await vi.waitFor(() => {
+			expect(noteText()).toBe('');
+		});
 	});
 });

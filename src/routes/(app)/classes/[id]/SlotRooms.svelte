@@ -5,14 +5,14 @@
 	import { failureReason } from '$lib/client/enhance';
 	import { Input } from '$lib/ui';
 
-	type RoomSlot = {
+	interface RoomSlot {
 		id: string;
 		classId: string;
 		week: 'A' | 'B';
 		day: number;
 		period: number;
 		room: string | null;
-	};
+	}
 
 	let { classId, readOnly, slots }: { classId: string; readOnly: boolean; slots: RoomSlot[] } =
 		$props();
