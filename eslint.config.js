@@ -70,7 +70,19 @@ export default defineConfig(
 			// Not in either preset.
 			'@typescript-eslint/consistent-type-imports': 'error',
 			'@typescript-eslint/no-unsafe-type-assertion': 'error',
-			'@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
+			// Every option spelled out: an omitted one falls back to the rule's own default (`true`),
+			// not the strict preset's `false`. Numbers are the one type a message may interpolate bare.
+			'@typescript-eslint/restrict-template-expressions': [
+				'error',
+				{
+					allowNumber: true,
+					allowAny: false,
+					allowBoolean: false,
+					allowNullish: false,
+					allowRegExp: false,
+					allowNever: false
+				}
+			],
 			// An empty query parameter (`?from=`, `?tag=`) means "not given": `||` is what says so, and
 			// `??` would keep the empty string. Strings stay `||`-able; everything else gets `??`.
 			'@typescript-eslint/prefer-nullish-coalescing': [

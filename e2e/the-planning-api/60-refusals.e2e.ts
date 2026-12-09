@@ -118,7 +118,7 @@ test.describe.serial('the refusals that protect the record', () => {
 			headers: BEARER(token),
 			data: { name: 'API Topic To Delete' }
 		});
-		const emptyTopicId = (await emptyTopic.json()).id;
+		const emptyTopicId = (await jsonAs<{ id: string }>(emptyTopic)).id;
 		const removedTopic = await request.delete(`/api/topics/${emptyTopicId}`, {
 			headers: BEARER(token)
 		});
@@ -139,7 +139,7 @@ test.describe.serial('the refusals that protect the record', () => {
 			data: { name: 'API Followed Course' }
 		});
 		expect(courseFollowed.status()).toBe(201);
-		const followedCourseId = (await courseFollowed.json()).id;
+		const followedCourseId = (await jsonAs<{ id: string }>(courseFollowed)).id;
 		runFixture('create-class', '9E/Sc1', followedCourseId);
 
 		// A Course a Class follows cannot go — a 409, never the 500 a raw foreign-key failure

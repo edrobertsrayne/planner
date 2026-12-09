@@ -226,11 +226,6 @@ export interface TimetabledSlot extends AvailableSlot {
 	removedBy: Removal[];
 }
 
-// Every occasion the Timetable gives a Class — or every Class, when none is named — in calendar
-// order, each with what the Calendar removes it by. This is the one walk over Teaching Weeks ×
-// weekdays × Slots × the Calendar's removals: an Available Slot is one with nothing in
-// `removedBy`, and every reader that needs to know what could have been taught, or why it was
-// not, starts here rather than re-deriving the rule.
 // What the Calendar removes from a whole date, whatever Slots it holds: a School Holiday and a
 // Blocked Day. A Blocked Slot is per-Slot, so it is joined at the Slot.
 function dayRemovals(cal: Calendar, blockedDays: Map<string, BlockedDay>, date: string): Removal[] {
@@ -241,6 +236,11 @@ function dayRemovals(cal: Calendar, blockedDays: Map<string, BlockedDay>, date: 
 	return removals;
 }
 
+// Every occasion the Timetable gives a Class — or every Class, when none is named — in calendar
+// order, each with what the Calendar removes it by. It joins `teachingDays` with the Slots and the
+// Calendar's removals: an Available Slot is one with nothing in `removedBy`, and every reader that
+// needs to know what could have been taught, or why it was not, starts here rather than
+// re-deriving the rule.
 export function timetabledSlots(cal: Calendar, classId?: string, from?: string): TimetabledSlot[] {
 	const blockedDays = new Map(cal.blockedDays.map((day) => [day.date, day]));
 	const blockedSlots = new Map(

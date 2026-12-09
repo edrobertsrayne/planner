@@ -114,7 +114,8 @@ function seedStandard() {
 	const weeks = teachingWeeks(db);
 	const opening = defaultWeek(weeks, now);
 	const week = weeks.find((w) => w.weekCommencing === opening);
-	if (!week) throw new Error(`No teaching week opens on ${opening}`);
+	// `defaultWeek` is null only for an empty year; otherwise it names one of `weeks`.
+	if (!week) throw new Error('The year has no Teaching Weeks.');
 	const letter = week.letter;
 	// Three periods a week, Mon, Wed and Fri P1: a realistic KS3 cadence, and enough future
 	// Available Slots for the Planning test to page against. The Timetable grid posts `from` =

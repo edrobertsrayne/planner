@@ -571,11 +571,9 @@ test.describe.serial('the Calendar setup mode', () => {
 	test('the previous and next arrows step to the neighbouring Teaching Week', async () => {
 		await page.goto('/calendar');
 
-		const here = await page.locator('[aria-current="true"]').first().getAttribute('href');
-		const before = await page
-			.locator(`a[href="${here}"]`)
-			.locator('xpath=preceding-sibling::a[1]')
-			.getAttribute('href');
+		const current = page.locator('a[aria-current="true"]').first();
+		const here = await current.getAttribute('href');
+		const before = await current.locator('xpath=preceding-sibling::a[1]').getAttribute('href');
 
 		await page.getByLabel('Previous Teaching Week').click();
 		await expect(page).toHaveURL(before ?? '');

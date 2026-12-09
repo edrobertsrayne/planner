@@ -109,8 +109,12 @@ export function writeSequence<T>(
 	});
 }
 
-function titleOf(db: Db, lessonId: string): string | undefined {
-	return lessonNames(db, [lessonId]).get(lessonId)?.title;
+// The title of a Lesson the Sequence holds. `class_lesson` references `lesson`, so a Sequence id
+// with no Lesson row is a broken database, not a refusal.
+function titleOf(db: Db, lessonId: string): string {
+	const name = lessonNames(db, [lessonId]).get(lessonId);
+	if (!name) throw new Error(`Lesson ${lessonId} is in a Sequence but has no row.`);
+	return name.title;
 }
 
 export type SkipReason = 'in-sequence' | 'placed';

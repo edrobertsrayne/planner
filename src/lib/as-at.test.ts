@@ -24,7 +24,7 @@ describe('asAtOptions', () => {
 		expect(options.map((option) => option.value)).toEqual(['2026-09-03', '2026-11-04']);
 	});
 
-	test('a Slot with no end date contributes only the dates it holds from', () => {
+	test('a Slot with no start date contributes only the date it stops holding', () => {
 		const options = asAtOptions({ ...BASE, dated: [{ holdsFrom: null, holdsTo: '2026-12-01' }] });
 		expect(options.map((option) => option.value)).toEqual([
 			'2026-09-03',
