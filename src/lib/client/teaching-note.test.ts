@@ -380,4 +380,44 @@ describe('writes settling out of order', () => {
 
 		expect(h.storage.getItem(draftKey(occasionA))).toBe('newer');
 	});
+
+	test('a slow failure cannot pass as a write sent after a newer one confirmed', async () => {
+		const { h, settle } = deferredHarness();
+
+		h.notes.edit(occasionA, 'A');
+		h.notes.flush();
+		h.notes.edit(occasionA, 'B');
+		h.notes.flush();
+		settle(1, Promise.resolve());
+		await vi.advanceTimersByTimeAsync(0);
+		h.notes.edit(occasionA, 'C');
+		h.notes.flush();
+		settle(0, Promise.reject(new Error('slow failure')));
+		await vi.advanceTimersByTimeAsync(0);
+		settle(2, Promise.resolve());
+		await vi.advanceTimersByTimeAsync(0);
+
+		expect(h.notes.open(occasionA, 'C')).toBe('C');
+		expect(h.onFailure).not.toHaveBeenCalled();
+	});
+
+	test('a slow success cannot pass as a write sent after a newer one confirmed', async () => {
+		const { h, settle } = deferredHarness();
+
+		h.notes.edit(occasionA, 'A');
+		h.notes.flush();
+		h.notes.edit(occasionA, 'B');
+		h.notes.flush();
+		settle(1, Promise.resolve());
+		await vi.advanceTimersByTimeAsync(0);
+		h.notes.edit(occasionA, 'C');
+		h.notes.flush();
+		settle(0, Promise.resolve());
+		await vi.advanceTimersByTimeAsync(0);
+		settle(2, Promise.reject(new Error('offline')));
+		await vi.advanceTimersByTimeAsync(0);
+
+		expect(h.notes.open(occasionA, 'B')).toBe('C');
+		expect(h.onFailure).toHaveBeenCalledWith(occasionA, 'C', expect.any(Error));
+	});
 });

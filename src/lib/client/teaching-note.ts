@@ -77,7 +77,8 @@ export function createTeachingNotes(options: TeachingNotesOptions): TeachingNote
 	// Writes are fired and forgotten, so they can settle out of order. Each draft key counts its
 	// attempts, and only the newest attempt for a key may clear its draft on success or
 	// set one on failure — an older attempt failing after a newer one confirmed must not stamp
-	// a stale note over the good save.
+	// a stale note over the good save. A count is never removed: restarting it would hand a new
+	// attempt the number of one still in flight.
 	const attempts = new Map<string, number>();
 
 	function saveNow() {
@@ -91,12 +92,10 @@ export function createTeachingNotes(options: TeachingNotesOptions): TeachingNote
 		void write(target, note).then(
 			() => {
 				if (attempts.get(key) !== attempt) return;
-				attempts.delete(key);
 				storage()?.removeItem(key);
 			},
 			(error: unknown) => {
 				if (attempts.get(key) !== attempt) return;
-				attempts.delete(key);
 				// Twice, deliberately: the toast lets the failure outlive the panel that has already
 				// closed; the draft means nothing was lost even so.
 				storage()?.setItem(key, note);
