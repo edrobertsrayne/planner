@@ -17,7 +17,7 @@
 	import XIcon from '@lucide/svelte/icons/x';
 	import { Button, Input } from '$lib/ui';
 	import ConfirmDeleteDialog from '$lib/components/confirm-delete-dialog.svelte';
-	import { MediaQuery } from 'svelte/reactivity';
+	import { MediaQuery, SvelteSet } from 'svelte/reactivity';
 	import MarkdownEditor from '$lib/components/markdown-editor.svelte';
 	import * as ToggleGroup from '$lib/ui/toggle-group';
 	import TagBadge from '$lib/components/tag-badge.svelte';
@@ -59,23 +59,28 @@
 
 	// Title and plan save on blur. Blurring the focused field before every move off this page, Back,
 	// the breadcrumb and the sidebar included, commits an edit Ed has not clicked away from yet.
-	// The move then waits for that save: the next page loads its data when the move starts, and
-	// would show the old title if the write were still in flight.
-	let saving: Promise<void> | null = null;
+	// The move then waits for every save in flight: the next page loads its data when the move
+	// starts, and would show the old title or plan if a write were still under way.
+	const saving = new SvelteSet<Promise<void>>();
+	// Looks again after each wait, for a save that started during it.
+	async function allSaved() {
+		while (saving.size) await Promise.all(saving);
+	}
 	beforeNavigate(({ cancel, to, type, delta, willUnload }) => {
 		if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-		if (!saving || !to || willUnload) return;
+		if (!saving.size || !to || willUnload) return;
 		cancel();
-		void saving.then(() => {
+		void allSaved().then(() => {
 			if (type === 'popstate') history.go(delta);
 			else void goto(to.url);
 		});
 	});
 	const saveLesson: SubmitFunction = () => {
 		let saved: () => void;
-		saving = new Promise((resolve) => {
+		const promise = new Promise<void>((resolve) => {
 			saved = resolve;
 		});
+		saving.add(promise);
 		return async ({ update }) => {
 			try {
 				// The fields save without unmounting, unlike a create-and-clear form — a reset here
@@ -83,7 +88,7 @@
 				// `value`, not `bind:value`.
 				await update({ reset: false });
 			} finally {
-				saving = null;
+				saving.delete(promise);
 				saved();
 			}
 		};
@@ -147,7 +152,7 @@
 			settleDelete(result, () => update());
 
 	// Stepping follows the Class's Sequence, or the Topic's order without a Class, and stops at both ends. It replaces the history entry, so
-	// one browser Back leaves the Lesson editor however far Ed has stepped. It waits for a save
+	// one browser Back leaves the Lesson editor however far Ed has stepped. It waits for the saves
 	// in flight (a click blurs the field first), since `beforeNavigate` would otherwise cancel the
 	// move and redo it as a plain `goto` that pushes an entry.
 	const index = $derived(data.siblingIds.indexOf(lesson.id));
@@ -157,7 +162,7 @@
 	);
 	async function step(id: string | null) {
 		if (!id) return;
-		await saving;
+		await allSaved();
 		const query = data.stepClass ? `?class=${data.stepClass.id}` : '';
 		await goto(resolve(`/lessons/${id}${query}`), { replaceState: true });
 	}
